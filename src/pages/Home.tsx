@@ -335,8 +335,8 @@ export function Home() {
         </div>
       </section>
 
-      <section data-tour="main-menu" className="order-2 md:order-none -mt-4 -mb-1">
-        <div className="mb-0 flex items-center">
+      <section data-tour="main-menu" className="order-2 md:order-none mt-1 mb-1">
+        <div className="mb-2 flex items-center">
           <button data-tour="main-menu-heading" type="button" onClick={() => setMenuExpanded((value) => !value)} aria-expanded={menuExpanded} className="flex items-center gap-1.5 rounded-full px-0.5 py-0 text-[16px] font-bold tracking-[-0.02em] text-[#17191C] dark:text-[#F5F5F5]">
             <span>{id ? "Menu Utama" : "Main Menu"}</span>
             <ChevronRight size={17} className={menuExpanded ? "-rotate-90" : "rotate-90"} />
@@ -353,14 +353,19 @@ export function Home() {
         </div>
       </section>
 
-      <div className="order-7 md:order-none rounded-[20px] border border-[#E7E7E5] bg-white p-3 dark:border-[#303235] dark:bg-[#171819]">
-        <div className="flex items-start gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#DDF7E8] text-[#0B6B47] text-[20px]">💡</div>
-          <div className="min-w-0"><p className="text-[14px] font-bold tracking-[-0.01em] text-forest-900">{id ? "Langkah Berikutnya" : "Next Step"}</p><p className="mt-1 text-[13px] leading-[1.55] text-charcoal/70">{nextStep}</p></div>
-        </div>
-      </div>
+      
 
-      <section className="order-8 md:order-none">
+      <div className="order-3 md:order-none"><HomeMonthlyCalendar transactions={allTxs} userId={userId} /></div>
+      
+
+      <div className="order-4 md:order-none grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="order-6 md:order-none"><Card>
+        <div className="mb-2 flex items-center justify-between"><h2 className="section-title">{id ? "Transaksi Terbaru" : "Recent Transactions"}</h2><button onClick={() => navigate("/transaction")} className="inline-flex items-center gap-0.5 rounded-full bg-forest-50 px-3 py-1.5 text-[12px] font-semibold text-forest-700">{id ? "Semua transaksi" : "All transactions"} <ChevronRight size={14}/></button></div>
+        {recent.length ? <div className="flex flex-col divide-y divide-charcoal/8">{recent.map((t, i) => <div key={t.sheetRow ?? `${t.date}-${t.description}-${i}`} className="flex items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${t.type === "Income" ? "bg-[#EEF0F2] text-[#15803D]" : t.type === "Expense" ? "bg-[#EEF0F2] text-[#15803D]" : "bg-[#EEF0F2] text-[#15803D]"}`}>{t.type === "Income" ? <ArrowDownLeft size={19}/> : t.type === "Expense" ? <ArrowUpRight size={19}/> : <PiggyBank size={19}/>}</span><div className="min-w-0"><p className="truncate text-[13.5px] font-semibold text-forest-900">{t.description}</p><p className="mt-0.5 truncate text-[11.5px] text-charcoal/50">{t.category} · {t.date}</p></div></div><p className={`num shrink-0 text-[13.5px] font-semibold ${t.type === "Expense" ? "text-rose-600" : "text-forest-700"}`}>{t.type === "Expense" ? "−" : "+"}{formatRupiah(t.amount)}</p></div>)}</div> : <p className="py-8 text-center text-[12px] text-charcoal/45">{id ? "Belum ada transaksi. Tekan tombol + untuk mulai mencatat." : "No transactions yet. Press + to start recording."}</p>}
+      </Card></div>
+
+      
+        <section className="order-8 md:order-none">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6]">Goals</h2>
           <div className="flex items-center gap-2">
@@ -387,9 +392,11 @@ export function Home() {
         })}</div> : <div className="rounded-[14px] border border-dashed border-[#E5E7EB] bg-white px-3 py-5 text-center dark:border-[#24272F] dark:bg-[#14161B]"><span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ECEEF2] text-[#6B7280]"><Target size={21}/></span><p className="mt-2 text-[13px] font-semibold text-[#111827] dark:text-[#F3F4F6]">Belum ada goals</p><p className="mt-1 text-[12px] text-[#6B7280] dark:text-[#9CA3AF]">Mulai dari kalkulator, lalu simpan hasil perencanaanmu.</p><button onClick={() => navigate("/calculator")} className="mt-4 rounded-full bg-[#123524] px-5 py-2.5 text-[12.5px] font-semibold text-white">Buka Calculator</button></div>}
       </section>
 
-      <div className="order-3 md:order-none"><HomeMonthlyCalendar transactions={allTxs} userId={userId} /></div>
+      
+      </div>
+
       <div className="order-9 md:order-none grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Card className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-none">
+        <Card className="order-2 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-none">
           <div className="mb-5">
             <h2 className="text-[15px] font-medium leading-tight tracking-[-0.01em] text-[#111827]">{id ? "Arus Kas" : "Cash Flow"}</h2>
             <p className="mt-1 text-[12px] leading-snug text-[#6B7280]">{id ? "Pemasukan, pengeluaran, dan tabungan bulan ini" : "Income, expenses, and savings this month"}</p>
@@ -421,7 +428,7 @@ export function Home() {
           </div>
         </Card>
 
-        <Card className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-none">
+        <Card className="order-1 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-none">
           <div className="mb-4">
             <h2 className="text-[15px] font-medium leading-tight tracking-[-0.01em] text-[#111827]">{id ? "Pengeluaran per Kategori" : "Expenses by Category"}</h2>
             <p className="mt-1 text-[12px] leading-snug text-[#6B7280]">{id ? "Distribusi pengeluaran yang tercatat" : "Distribution of recorded expenses"}</p>
@@ -477,11 +484,6 @@ export function Home() {
           )}
         </Card>
       </div>
-
-      <div className="order-6 md:order-none"><Card>
-        <div className="mb-2 flex items-center justify-between"><h2 className="section-title">{id ? "Transaksi Terbaru" : "Recent Transactions"}</h2><button onClick={() => navigate("/transaction")} className="inline-flex items-center gap-0.5 rounded-full bg-forest-50 px-3 py-1.5 text-[12px] font-semibold text-forest-700">{id ? "Semua transaksi" : "All transactions"} <ChevronRight size={14}/></button></div>
-        {recent.length ? <div className="flex flex-col divide-y divide-charcoal/8">{recent.map((t, i) => <div key={t.sheetRow ?? `${t.date}-${t.description}-${i}`} className="flex items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${t.type === "Income" ? "bg-[#EEF0F2] text-[#15803D]" : t.type === "Expense" ? "bg-[#EEF0F2] text-[#15803D]" : "bg-[#EEF0F2] text-[#15803D]"}`}>{t.type === "Income" ? <ArrowDownLeft size={19}/> : t.type === "Expense" ? <ArrowUpRight size={19}/> : <PiggyBank size={19}/>}</span><div className="min-w-0"><p className="truncate text-[13.5px] font-semibold text-forest-900">{t.description}</p><p className="mt-0.5 truncate text-[11.5px] text-charcoal/50">{t.category} · {t.date}</p></div></div><p className={`num shrink-0 text-[13.5px] font-semibold ${t.type === "Expense" ? "text-rose-600" : "text-forest-700"}`}>{t.type === "Expense" ? "−" : "+"}{formatRupiah(t.amount)}</p></div>)}</div> : <p className="py-8 text-center text-[12px] text-charcoal/45">{id ? "Belum ada transaksi. Tekan tombol + untuk mulai mencatat." : "No transactions yet. Press + to start recording."}</p>}
-      </Card></div>
 
       {quickAddOpen && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-4 sm:items-center" onClick={() => setQuickAddOpen(false)}>
         <div className="w-full max-w-sm rounded-3xl bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
