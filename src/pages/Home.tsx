@@ -342,7 +342,7 @@ export function Home() {
             <ChevronRight size={17} className={menuExpanded ? "-rotate-90" : "rotate-90"} />
           </button>
         </div>
-        <div className="grid grid-cols-4 gap-x-1 gap-y-3 rounded-[22px] border border-[#E5E7EB] bg-white px-3 pt-2.5 pb-3 shadow-[0_8px_24px_rgba(17,24,39,.06)]">
+        <div className={\`grid gap-x-1 gap-y-3 rounded-[22px] border border-[#E5E7EB] bg-white px-3 pt-2.5 pb-3 shadow-[0_8px_24px_rgba(17,24,39,.06)] \${menuExpanded ? "grid-cols-1" : "grid-cols-4"}\`}>
           {menus.map(({ label, icon: Icon, to }, index) => (
             <button key={label} type="button" onClick={() => to && navigate(to)}
               className={`relative flex min-h-[68px] flex-col items-center justify-center gap-2 rounded-xl bg-transparent px-1 py-1.5 text-center transition ${index >= 4 && !menuExpanded ? "hidden md:flex" : ""} hover:bg-[#F8F9FA]`}>
