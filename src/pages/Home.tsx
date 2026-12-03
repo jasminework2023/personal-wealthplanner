@@ -365,8 +365,8 @@ export function Home() {
       </Card></div>
 
       
-        <section className="order-8 md:order-none">
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <Card className="order-8 md:order-none rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-none dark:border-[#24272F] dark:bg-[#14161B]">
+        <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6]">Goals</h2>
           <div className="flex items-center gap-2">
             <button onClick={() => navigate("/goals")} className="min-h-8 rounded-full bg-transparent px-0.5 text-[12px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]">Lihat semua</button>
@@ -390,7 +390,7 @@ export function Home() {
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#DDE1E6] dark:bg-[#24272F]"><div className="h-full rounded-full bg-gradient-to-r from-[#4ADE9F] to-[#0E9F6E] transition-all" style={{ width: progress + "%" }}/></div>
           </button>;
         })}</div> : <div className="rounded-[14px] border border-dashed border-[#E5E7EB] bg-white px-3 py-5 text-center dark:border-[#24272F] dark:bg-[#14161B]"><span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ECEEF2] text-[#6B7280]"><Target size={21}/></span><p className="mt-2 text-[13px] font-semibold text-[#111827] dark:text-[#F3F4F6]">Belum ada goals</p><p className="mt-1 text-[12px] text-[#6B7280] dark:text-[#9CA3AF]">Mulai dari kalkulator, lalu simpan hasil perencanaanmu.</p><button onClick={() => navigate("/calculator")} className="mt-4 rounded-full bg-[#123524] px-5 py-2.5 text-[12.5px] font-semibold text-white">Buka Calculator</button></div>}
-      </section>
+      </Card>
 
       
       </div>
