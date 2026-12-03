@@ -15,7 +15,8 @@ export const CALCULATOR_META = [
   { id: "haji", title: "Haji & Umroh", desc: "Rencanakan target biaya dan budget pelunasan.", titleEn: "Hajj & Umrah", descEn: "Plan your target cost and payoff budget." },
   { id: "zakat", title: "Zakat dan Wakaf", desc: "Simulasikan zakat penghasilan, zakat maal, dan wakaf.", titleEn: "Zakat & Waqf", descEn: "Simulate income zakat, wealth zakat (zakat maal), and waqf." },
   { id: "invest", title: "Investasi", desc: "Hitung kebutuhan investasi rutin untuk mencapai target.", titleEn: "Investing", descEn: "Calculate the regular investment needed to reach your target." },
-  { id: "insurance", title: "Kebutuhan Asuransi", desc: "Estimasi kebutuhan uang pertanggungan berdasarkan income.", titleEn: "Insurance Needs", descEn: "Estimate the coverage amount you need based on income." }
+  { id: "insurance", title: "Kebutuhan Asuransi", desc: "Estimasi kebutuhan uang pertanggungan berdasarkan income.", titleEn: "Insurance Needs", descEn: "Estimate the coverage amount you need based on income." },
+  { id: "debt-payoff", title: "Pelunasan Utang", desc: "Hitung strategi pelunasan utang dan tambahan pembayaran bulanan.", titleEn: "Debt Payoff", descEn: "Calculate a debt payoff strategy and the extra monthly payment needed." }
 ];
 
 const COLORS = ["#7C9CFF", "#C6F24E", "#FFB800", "#E5A4FF", "#5EE5B0", "#FF9A6B"];
@@ -25,6 +26,7 @@ const HUB_SECTIONS = [
     { id: "checkup", icon: Activity, text: { id: { title: "Financial Checkup", desc: "Cek cashflow, utang, dana darurat, dan likuiditas" }, en: { title: "Financial Checkup", desc: "Check cash flow, debt, emergency fund, and liquidity" } } },
     { id: "invest", icon: TrendingUp, text: { id: { title: "Investasi", desc: "Setoran rutin untuk capai target" }, en: { title: "Investing", desc: "Regular contributions to reach your goal" } } },
     { id: "insurance", icon: Shield, text: { id: { title: "Asuransi", desc: "Uang pertanggungan ideal dari income" }, en: { title: "Insurance", desc: "Ideal coverage amount based on income" } } },
+    { id: "debt-payoff", icon: CreditCard, text: { id: { title: "Pelunasan Utang", desc: "Strategi melunasi utang lebih cepat" }, en: { title: "Debt Payoff", desc: "Strategy to pay off debt faster" } } },
   ] },
   { key: "life-plans", title: { id: "RENCANA HIDUP", en: "LIFE PLANS" }, items: [
     { id: "rumah", icon: Home, text: { id: { title: "Rumah", desc: "KPR atau sewa, konvensional maupun syariah" }, en: { title: "Home", desc: "Mortgage or rent, conventional or Sharia-compliant" } } },
@@ -107,6 +109,7 @@ function CalculatorBody({ id, onSaveResult, onNavigate }) {
     case "zakat": return <ZakatCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
     case "invest": return <InvestCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
     case "insurance": return <InsuranceCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
+    case "debt-payoff": return <DebtPayoffCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
     default: return <CheckupCalc onSaveResult={onSaveResult} onNavigate={onNavigate} />;
   }
 }
@@ -225,6 +228,112 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
     <a href="https://www.wealthplanner.id/konsultasiasuransi" target="_blank" rel="noopener noreferrer" style={{ display: "block", textAlign: "center", padding: "14px 16px", borderRadius: 14, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, textDecoration: "none" }}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss your financial plan"} →</a>
   </div>} onSave={() => onSaveResult({ id: "checkup", title: isId ? "Pemeriksaan Kesehatan Keuangan" : "Financial Check-Up", value: isId ? "Skor " + score + "/100 · " + grade : "Score " + score + "/100 · " + grade, plan: { type: "cashflow", targetAmount: 0, monthlyAmount: income, preparedAssets: cash + investments, timeframe: 1 } })} onNavigate={onNavigate} primaryResults={[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:score+"/100",sub:"Grade "+grade+" · "+gradeName},{label:isId?"DANA DARURAT":"EMERGENCY FUND",value:decimal(emergencyMonths)+(isId?" bulan":" months"),sub:isId?"Cakupan pengeluaran bulanan":"Monthly expense coverage"}]}
       calcId="checkup" relatedId="checkup"/>;
+}
+
+// ============================================================
+// 2. PELUNASAN UTANG
+// ============================================================
+function DebtPayoffCalc({ onSaveResult, onNavigate }) {
+  const [language, setLanguage] = React.useState(getAppLanguage());
+  React.useEffect(() => {
+    const update = () => setLanguage(getAppLanguage());
+    window.addEventListener("wealthplanner:language-changed", update);
+    return () => window.removeEventListener("wealthplanner:language-changed", update);
+  }, []);
+  const isId = language === "id";
+
+  const [outstanding, setOutstanding] = React.useState(800000000);
+  const [monthlyPayment, setMonthlyPayment] = React.useState(5503098);
+  const [interestRate, setInterestRate] = React.useState(8);
+  const [extraPayment, setExtraPayment] = React.useState(0);
+
+  const finite = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
+  const principal = finite(outstanding);
+  const payment = finite(monthlyPayment);
+  const annualRate = finite(interestRate);
+  const extra = finite(extraPayment);
+  const monthlyRate = annualRate / 100 / 12;
+  const totalMonthly = payment + extra;
+
+  const payoffMonths = React.useMemo(() => {
+    if (principal <= 0) return 0;
+    if (totalMonthly <= 0) return Infinity;
+    if (monthlyRate === 0) return Math.ceil(principal / totalMonthly);
+    if (totalMonthly <= principal * monthlyRate) return Infinity;
+    const months = -Math.log(1 - (principal * monthlyRate) / totalMonthly) / Math.log(1 + monthlyRate);
+    return Math.ceil(months);
+  }, [principal, totalMonthly, monthlyRate]);
+
+  const interestTotal = payoffMonths === Infinity
+    ? Infinity
+    : Math.max(0, payoffMonths * totalMonthly - principal);
+
+  const baseMonths = React.useMemo(() => {
+    if (principal <= 0) return 0;
+    if (payment <= 0) return Infinity;
+    if (monthlyRate === 0) return Math.ceil(principal / payment);
+    if (payment <= principal * monthlyRate) return Infinity;
+    return Math.ceil(-Math.log(1 - (principal * monthlyRate) / payment) / Math.log(1 + monthlyRate));
+  }, [principal, payment, monthlyRate]);
+
+  const savedMonths = Number.isFinite(baseMonths) && Number.isFinite(payoffMonths)
+    ? Math.max(0, baseMonths - payoffMonths)
+    : 0;
+
+  const money = (v) => Number.isFinite(v) ? formatIDR(Math.round(v)) : (isId ? "Tidak lunas" : "Not paid off");
+  const duration = (months) => {
+    if (!Number.isFinite(months)) return isId ? "Tidak lunas dengan pembayaran ini" : "Not paid off at this payment";
+    const years = Math.floor(months / 12);
+    const rem = months % 12;
+    return years > 0 ? `${years} ${isId ? "thn" : "yr"} ${rem} ${isId ? "bln" : "mo"}` : `${rem} ${isId ? "bln" : "mo"}`;
+  };
+
+  return (
+    <CalcLayout
+      inputs={
+        <>
+          <NumberInput label={isId ? "Sisa pokok utang" : "Outstanding debt"} prefix="Rp" value={outstanding} onChange={setOutstanding} step={1000000} />
+          <NumberInput label={isId ? "Cicilan bulanan saat ini" : "Current monthly payment"} prefix="Rp" value={monthlyPayment} onChange={setMonthlyPayment} step={100000} />
+          <Slider label={isId ? "Bunga efektif tahunan" : "Effective annual interest rate"} value={interestRate} onChange={setInterestRate} min={0} max={30} step={0.1} format={(v) => `${Number(v).toLocaleString(isId ? "id-ID" : "en-US", { maximumFractionDigits: 1 })}%`} />
+          <NumberInput label={isId ? "Tambahan pembayaran per bulan" : "Extra monthly payment"} prefix="Rp" value={extraPayment} onChange={setExtraPayment} step={100000} hint={isId ? "Masukkan tambahan yang sanggup dialokasikan untuk mempercepat pelunasan." : "Enter the extra amount you can allocate to accelerate payoff."} />
+        </>
+      }
+      results={
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginBottom: 10 }}>
+            <ResultTile label={isId ? "LAMA PELUNASAN" : "PAYOFF TIME"} value={duration(payoffMonths)} sub={isId ? "Dengan pembayaran saat ini" : "With current payment"} />
+            <ResultTile label={isId ? "TOTAL BUNGA" : "TOTAL INTEREST"} value={money(interestTotal)} sub={isId ? "Estimasi sepanjang periode" : "Estimated over the payoff period"} />
+          </div>
+          <Card style={{ marginTop: 10, padding: 14, gap: 10 }}>
+            <h4 style={{ margin: 0, color: "rgb(var(--c-forest-800))" }}>{isId ? "Dampak Pembayaran Tambahan" : "Impact of Extra Payment"}</h4>
+            <BreakdownRow label={isId ? "Cicilan + tambahan" : "Payment + extra"} value={money(totalMonthly)} highlight />
+            <BreakdownRow label={isId ? "Waktu lebih cepat" : "Time saved"} value={savedMonths ? duration(savedMonths) : "—"} />
+            {Number.isFinite(baseMonths) && Number.isFinite(payoffMonths) && baseMonths > payoffMonths && (
+              <BreakdownRow label={isId ? "Estimasi bunga yang dihemat" : "Estimated interest saved"} value={money(Math.max(0, (baseMonths * payment - principal) - interestTotal))} />
+            )}
+          </Card>
+          <div style={{ marginTop: 10, padding: 12, background: "rgb(var(--c-forest-50))", borderRadius: 12, fontSize: 12, lineHeight: 1.55, color: "rgb(var(--c-forest-800))" }}>
+            {isId
+              ? "Kalkulator ini menggunakan metode amortisasi sederhana dengan asumsi bunga efektif tetap. Untuk KPR atau pinjaman dengan bunga floating, hasil aktual dapat berbeda."
+              : "This calculator uses a simple amortization model assuming a constant effective interest rate. Actual results may differ for floating-rate mortgages or loans."}
+          </div>
+        </>
+      }
+      onSave={() => onSaveResult({
+        id: "debt-payoff",
+        title: isId ? "Pelunasan Utang" : "Debt Payoff",
+        value: isId ? `${duration(payoffMonths)} · Rp ${formatIDR(Math.round(totalMonthly))}/bln` : `${duration(payoffMonths)} · Rp ${formatIDR(Math.round(totalMonthly))}/mo`,
+        plan: { type: "debt-payoff", targetAmount: principal, monthlyAmount: totalMonthly, timeframe: Number.isFinite(payoffMonths) ? payoffMonths / 12 : 0 },
+      })}
+      onNavigate={onNavigate}
+      primaryResults={[
+        { label: isId ? "SISA POKOK UTANG" : "OUTSTANDING DEBT", value: money(principal), sub: isId ? "Saldo yang perlu dilunasi" : "Balance to be repaid" },
+        { label: isId ? "PELUNASAN ESTIMASI" : "ESTIMATED PAYOFF", value: duration(payoffMonths), sub: isId ? "Dengan pembayaran saat ini" : "With current payment" }
+      ]}
+      calcId="debt-payoff"
+      relatedId="checkup"
+    />
+  );
 }
 
 // ============================================================
