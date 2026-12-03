@@ -1873,19 +1873,25 @@ export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }
     : { label: "FINANCIAL CALCULATOR", title: "Financial Calculator", subtitle: "Pick the simulation you need. Results can be saved as a plan." };
 
   return (
-    <div data-tour="calculator-header" className="wp-calculator wp-calculator-hub" style={{ width: "100%", maxWidth: 560, margin: "0 auto", display: "grid", gap: 22, boxSizing: "border-box", paddingBottom: 16 }}>
+    <div data-tour="calculator-header" className="wp-calculator wp-calculator-hub" style={{ width: "100%", maxWidth: 1000, margin: "0 auto", display: "grid", gap: 18, boxSizing: "border-box", paddingBottom: 16 }}>
       <style>{`
         .wp-calculator-hub button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
         .wp-calculator-hub .hub-calculator-row:focus-visible { outline: 3px solid rgb(var(--c-accent-text)); outline-offset: -3px; position: relative; z-index: 1; }
         .wp-calculator-hub .hub-calculator-row:hover { background: rgb(var(--c-cream)) !important; }
         .wp-calculator-hub .hub-calculator-row:active { opacity: .82; }
+        .wp-calculator-hub .hub-section-list { display: grid; grid-template-columns: 1fr; }
+        @media (min-width: 900px) {
+          .wp-calculator-hub { max-width: 100% !important; }
+          .wp-calculator-hub .hub-section-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+          .wp-calculator-hub .hub-calculator-row { min-height: 58px !important; padding: 7px 0 !important; }
+        }
         @media (prefers-reduced-motion: reduce) { .wp-calculator-hub .hub-calculator-row { transition: none !important; } }
       `}</style>
 
       {HUB_SECTIONS.map((section) => (
         <section key={section.key} data-tour={section.key === HUB_SECTIONS[0]?.key ? "calculator-list" : undefined} style={{ minWidth: 0 }}>
           <h2 style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".09em", color: "rgb(var(--c-muted))", margin: "0 0 9px" }}>{section.title[isId ? "id" : "en"]}</h2>
-          <div style={{ background: "rgb(var(--c-surface))", border: "1px solid rgb(var(--c-border))", borderRadius: 20, padding: "4px 15px", overflow: "hidden", boxSizing: "border-box" }}>
+          <div className="hub-section-list" style={{ background: "rgb(var(--c-surface))", border: "1px solid rgb(var(--c-border))", borderRadius: 20, padding: "4px 15px", overflow: "hidden", boxSizing: "border-box" }}>
             {section.items.map((item, index) => {
               const Icon = item.icon;
               const itemCopy = item.text[isId ? "id" : "en"];
