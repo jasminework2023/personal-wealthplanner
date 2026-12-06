@@ -95,3 +95,4 @@ html.dark .wpm-hero { box-shadow: none !important; }
 .wpm-hero-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.08); }
 .wpm-hero-seg button { min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.6) !important; background: transparent !important; }
 .wpm-hero-seg button.is-on { background: rgba(255,255,255,.92) !important; color: #16181B !important; }
+.wpm-page, html.dark .wpm-page { background: transparent !important; }

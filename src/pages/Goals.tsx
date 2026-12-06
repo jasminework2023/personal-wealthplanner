@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Calculator, Target, Trash2, Pencil, Check, X, Wallet, Plus, ChevronDown } from "lucide-react";
-import { Card } from "../components/Card";
+import { ArrowRight, Calculator, Target, Trash2, Pencil, Check, X, Plus, Home as HomeIcon, GraduationCap, Clock, TrendingUp, Shield, Scale, Activity, Landmark } from "lucide-react";
 import { getAppLanguage } from "../lib/format";
 import { getPlanTypeLabel, loadFinancialPlans, removeFinancialPlan, saveFinancialPlan, type FinancialPlanType } from "../lib/financialPlans";
 import { useFinanceData } from "../lib/useFinanceData";
@@ -10,6 +9,8 @@ type GoalSettings = {
   names: Record<string, string>;
   allocations: Record<string, Record<string, number>>;
 };
+
+const GOAL_ICONS: Record<FinancialPlanType, any> = { cashflow: Activity, home: HomeIcon, education: GraduationCap, retirement: Clock, hajj: Landmark, investment: TrendingUp, income_protection: Shield, inheritance: Scale };
 
 const SETTINGS_KEY = "wealthplanner_goal_asset_allocations_v1";
 
@@ -208,11 +209,12 @@ export function Goals() {
   }
 
   return (
-    <div data-tour="goals-page" className="goals-page flex flex-col gap-3 pb-6">      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6]">Goals</h1>
-        <button type="button" onClick={() => setShowManualGoal((open) => !open)} aria-label="Tambah goal" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] shadow-sm dark:border-[#24272F] dark:bg-[#14161B] dark:text-[#F3F4F6]"><Plus size={19}/></button>
-      </div>
-      {showManualGoal && <Card>
+    <div data-tour="goals-page" className="goals-page wpm-page mx-auto flex w-full max-w-[1120px] flex-col gap-4 pb-6 lg:gap-5">
+      <header className="flex items-end justify-end gap-3 lg:justify-between">
+        <div className="hidden min-w-0 lg:block"><h1 className="wpm-h1">{id ? "Target" : "Goals"}</h1><p className="wpm-sub">{id ? "Setiap setoran membawamu lebih dekat." : "Every deposit brings you closer."}</p></div>
+        <button type="button" onClick={() => setShowManualGoal((open) => !open)} aria-label={id ? "Tambah target" : "Add goal"} className="wpm-btn !min-h-10 !px-4 shrink-0"><Plus size={16}/>{id ? "Target baru" : "New goal"}</button>
+      </header>
+      {showManualGoal && <section className="wpm-card p-5 lg:p-6">
         <div className="manual-goal-form flex flex-col gap-3">
           <h2 className="text-[17px] font-bold text-[#111815] dark:text-white">{id ? "Tambah target tanpa kalkulator" : "Add a goal without using the calculator"}</h2>
           <label className="flex flex-col gap-1 text-[12px] text-charcoal/70">{id ? "Nama target" : "Goal name"}<input value={manualGoalName} onChange={(e) => setManualGoalName(e.target.value)} placeholder={id ? "Contoh: Dana darurat" : "e.g. Emergency fund"} className="w-full rounded-xl border border-forest-100 px-3 py-2.5 text-[13px] text-forest-900"/></label>
@@ -220,46 +222,65 @@ export function Goals() {
           <label className="flex flex-col gap-1 text-[12px] text-charcoal/70">{id ? "Nominal target (Rp)" : "Target amount (IDR)"}<input type="number" min="1" inputMode="numeric" value={manualGoalTarget} onChange={(e) => setManualGoalTarget(e.target.value)} placeholder="50000000" className="w-full rounded-xl border border-forest-100 px-3 py-2.5 text-[13px] text-forest-900"/></label>
           <div className="flex gap-2"><button type="button" onClick={addManualGoal} disabled={!manualGoalName.trim() || Number(manualGoalTarget) <= 0} className="inline-flex items-center gap-1.5 rounded-full bg-[#123524] px-4 py-2.5 text-[12.5px] font-semibold text-white disabled:opacity-40"><Check size={14}/>{id ? "Simpan target" : "Save goal"}</button><button type="button" onClick={() => setShowManualGoal(false)} className="rounded-full border border-forest-100 px-4 py-2.5 text-[12.5px] text-charcoal/70">{id ? "Batal" : "Cancel"}</button></div>
         </div>
-      </Card>}
-      {plans.length ? <div className="grid gap-3 sm:grid-cols-2">{plans.map((plan) => {
+      </section>}
+      {plans.length > 0 && (() => {
+        const totals = plans.reduce((acc, plan) => {
+          acc.target += getPlanTarget(plan);
+          acc.allocated += Object.values(settings.allocations[plan.id] || {}).reduce((sum, value) => sum + value, 0);
+          return acc;
+        }, { target: 0, allocated: 0 });
+        const pct = totals.target > 0 ? Math.min(100, totals.allocated / totals.target * 100) : 0;
+        return <section className="wpm-hero flex flex-col gap-6 p-6 lg:flex-row lg:items-center lg:justify-between lg:p-9">
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] text-white/70">{id ? "Terkumpul untuk semua target" : "Saved across all goals"}</p>
+            <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap"><span className="text-[22px] font-medium text-white/55 lg:text-[28px]">Rp</span><span className="truncate text-[38px] font-bold leading-none tracking-[-0.04em] wpm-num lg:text-[56px]">{new Intl.NumberFormat("id-ID").format(totals.allocated)}</span></p>
+            <p className="mt-3 text-[14px] text-white/60 wpm-num">{id ? "dari" : "of"} {formatGoalCurrency(totals.target)} · {pct.toFixed(1).replace(".", id ? "," : ".")}%</p>
+            <div className="mt-4 h-2 max-w-[560px] overflow-hidden rounded-full bg-white/10"><i className="block h-full rounded-full bg-[#3FCF95]" style={{ width: pct + "%" }}/></div>
+          </div>
+          <div className="wpm-hero-panel hidden shrink-0 px-5 py-4 lg:block"><p className="text-[13px] text-white/60">{id ? "Target aktif" : "Active goals"}</p><p className="mt-1 text-[24px] font-bold text-white wpm-num">{plans.length}</p></div>
+        </section>;
+      })()}
+      {plans.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">{plans.map((plan) => {
         const target = getPlanTarget(plan);
         const planAllocations = settings.allocations[plan.id] || {};
         const allocated = Object.values(planAllocations).reduce((sum, value) => sum + value, 0);
         const progress = target > 0 ? Math.min(100, allocated / target * 100) : 0;
+        const milestone = progress >= 100 ? (id ? "Tercapai" : "Reached") : progress >= 75 ? (id ? "Milestone 75% tercapai" : "75% milestone") : progress >= 50 ? (id ? "Milestone 50% tercapai" : "50% milestone") : progress >= 25 ? (id ? "Milestone 25% tercapai" : "25% milestone") : (id ? "Baru mulai" : "Just started");
+        const PlanIcon = GOAL_ICONS[plan.type] || Target;
+        const goalName = settings.names[plan.id] || plan.name;
         return (
-          <div key={plan.id} draggable onDragStart={() => setDraggedPlanId(plan.id)} onDragOver={(event) => event.preventDefault()} onDrop={() => reorderPlan(plan.id)} onDragEnd={() => setDraggedPlanId(null)} className={`goal-card-wrap ${draggedPlanId === plan.id ? "cursor-grabbing opacity-50" : "cursor-grab"}`}>
-          <div className="goal-card rounded-[20px] border border-[#E5E7EB] bg-white p-[18px] shadow-[0_2px_10px_rgba(17,24,39,.04)] dark:border-[#24272F] dark:bg-[#14161B] dark:shadow-none">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                {editingId === plan.id ? <div className="flex items-center gap-1"><input autoFocus value={draftName} onChange={(e) => setDraftName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveName(plan.id); if (e.key === "Escape") setEditingId(null); }} className="w-full min-w-0 rounded-lg border border-[#E5E7EB] px-2 py-1 text-[13px] text-[#111827] outline-none focus:ring-2 focus:ring-emerald-100 dark:border-[#24272F] dark:bg-[#1D2027] dark:text-white"/><button onClick={() => saveName(plan.id)} aria-label="Simpan nama" className="flex h-11 w-11 items-center justify-center text-[#6B7280]"><Check size={16}/></button><button onClick={() => setEditingId(null)} aria-label="Batal edit nama" className="flex h-11 w-11 items-center justify-center text-[#9CA3AF]"><X size={16}/></button></div> : <div className="min-w-0"><h2 className="text-[16px] font-bold leading-tight text-[#111827] dark:text-[#F3F4F6]">{settings.names[plan.id] || plan.name}</h2><p className="mt-1 text-[12px] text-[#6B7280] dark:text-[#9CA3AF]">{getPlanTypeLabel(plan.type)}</p></div>}
-              </div>
-              <div className="flex shrink-0 items-center">
-                <button onClick={() => startRename(plan.id, plan.name)} aria-label="Ubah nama goal" title="Ubah nama goal" className="flex h-11 w-11 items-center justify-center text-[#9CA3AF] hover:text-[#6B7280]"><Pencil size={18}/></button>
-                <button onClick={() => deletePlan(plan.id)} aria-label={"Hapus " + plan.name} className="flex h-11 w-11 items-center justify-center text-[#9CA3AF] hover:text-[#DC2626] dark:hover:text-[#F87171]"><Trash2 size={18}/></button>
-              </div>
+          <div key={plan.id} draggable onDragStart={() => setDraggedPlanId(plan.id)} onDragOver={(event) => event.preventDefault()} onDrop={() => reorderPlan(plan.id)} onDragEnd={() => setDraggedPlanId(null)} className={`wpm-goal-wrap ${draggedPlanId === plan.id ? "cursor-grabbing opacity-50" : "cursor-grab"}`}>
+          <div className="wpm-goal-card wpm-card flex h-full flex-col p-6">
+            <div className="flex items-start justify-between gap-2">
+              <span className="wpm-icon-tile"><PlanIcon size={18}/></span>
+              <span className={`wpm-chip ${progress < 25 ? "wpm-chip-soft" : ""}`}>{milestone}</span>
             </div>
-
-            <div className="mt-4">
-              <div className="flex items-end justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="num text-[24px] font-bold leading-none tabular-nums text-[#111827] dark:text-[#F3F4F6]">{formatGoalCurrency(allocated)}</p>
-                  <p className="mt-1.5 text-[12px] text-[#6B7280] dark:text-[#9CA3AF]">dari target <span className="num tabular-nums">{formatGoalCurrency(target)}</span></p>
-                </div>
-                <span className="shrink-0 rounded-full bg-[#ECEEF2] px-2.5 py-1 text-[12px] font-bold tabular-nums text-[#111827] dark:bg-[#1D2027] dark:text-[#F3F4F6]">{Math.round(progress)}%</span>
-              </div>
-              <div className="goal-progress-track mt-4 h-2 overflow-hidden rounded-full bg-[#DDE1E6] dark:bg-[#24272F]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} aria-label={"Progress " + (settings.names[plan.id] || plan.name)}>
-                <div className="goal-progress-fill h-full rounded-full transition-all" style={{ width: progress + "%" }} />
-              </div>
+            <div className="mt-4 flex items-start justify-between gap-2">
+              {editingId === plan.id ? <div className="flex min-w-0 flex-1 items-center gap-1"><input autoFocus value={draftName} onChange={(e) => setDraftName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveName(plan.id); if (e.key === "Escape") setEditingId(null); }} className="w-full min-w-0 rounded-lg border px-2 py-1 text-[14px] outline-none"/><button onClick={() => saveName(plan.id)} aria-label="Simpan nama" className="flex h-9 w-9 items-center justify-center wpm-mut"><Check size={16}/></button><button onClick={() => setEditingId(null)} aria-label="Batal edit nama" className="flex h-9 w-9 items-center justify-center wpm-mut"><X size={16}/></button></div> : <div className="min-w-0"><h2 className="truncate text-[16px] font-semibold wpm-ink">{goalName}</h2><p className="mt-0.5 text-[12px] wpm-mut">{getPlanTypeLabel(plan.type)}</p></div>}
+              {editingId !== plan.id && <div className="-mr-2 -mt-1 flex shrink-0 items-center">
+                <button onClick={() => startRename(plan.id, plan.name)} aria-label="Ubah nama goal" title="Ubah nama goal" className="flex h-9 w-9 items-center justify-center wpm-mut"><Pencil size={16}/></button>
+                <button onClick={() => deletePlan(plan.id)} aria-label={"Hapus " + plan.name} className="flex h-9 w-9 items-center justify-center wpm-mut hover:text-[#DC2626]"><Trash2 size={16}/></button>
+              </div>}
             </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button onClick={() => { setAllocatingId(plan.id); setAmount(""); setSelectedAsset(""); }} className="inline-flex h-[46px] items-center justify-center gap-2 rounded-[14px] bg-gradient-to-br from-[#374151] to-[#111827] px-3 text-[13px] font-bold text-white dark:from-[#FFFFFF] dark:to-[#C9CED8] dark:text-[#111827]" aria-label="Alokasikan dana"><Plus size={16}/>Alokasikan Dana</button>
-              <button onClick={() => navigate("/calculator/" + getCalculatorRouteId(plan))} className="inline-flex h-[46px] items-center justify-center rounded-[14px] border border-[#374151] bg-transparent px-3 text-[13px] font-bold text-[#374151] dark:border-[#B9BDC3] dark:text-[#D5D8DC]">Lihat Simulasi</button>
+            <p className="mt-2 text-[44px] font-bold leading-none tracking-[-0.04em] wpm-ink wpm-num">{Math.round(progress)}<span className="text-[20px]">%</span></p>
+            <div className="mt-4 grid grid-cols-4 gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} aria-label={"Progress " + goalName}>
+              {[0, 1, 2, 3].map((seg) => <div key={seg} className="h-2 overflow-hidden rounded-full wpm-soft"><i className="block h-full" style={{ width: `${Math.min(100, Math.max(0, (progress - seg * 25) * 4))}%`, background: "var(--wpm-acc)" }}/></div>)}
+            </div>
+            <p className="mt-4 text-[14px] font-semibold wpm-ink wpm-num">{formatGoalCurrency(allocated)} {id ? "dari" : "of"} {formatGoalCurrency(target)}</p>
+            {(plan.monthlyAmount || plan.targetYear) ? <p className="mt-1 text-[12.5px] wpm-mut wpm-num">{[plan.monthlyAmount ? `${id ? "Setor" : "Save"} ${formatGoalCurrency(plan.monthlyAmount)}/${id ? "bln" : "mo"}` : "", plan.targetYear ? `${id ? "target" : "by"} ${plan.targetYear}` : ""].filter(Boolean).join(" · ")}</p> : null}
+            <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+              <button onClick={() => { setAllocatingId(plan.id); setAmount(""); setSelectedAsset(""); }} className="wpm-btn-ghost !min-h-10 !px-3 text-[13px]" aria-label="Alokasikan dana"><Plus size={15}/>{id ? "Alokasikan" : "Allocate"}</button>
+              <button onClick={() => navigate("/calculator/" + getCalculatorRouteId(plan))} className="wpm-btn-ghost !min-h-10 !px-3 text-[13px]">{id ? "Lihat simulasi" : "View simulation"}</button>
             </div>
           </div>
           </div>
         );
-      })}</div> : <Card className="border border-dashed border-rose-200 bg-rose-50/40 py-10 text-center"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-[14px] bg-[#FBD3E0] text-[#B83A62]"><Target size={26}/></span><h2 className="mt-4 text-[16px] font-bold tracking-[-0.02em] text-forest-900">Belum ada goal tersimpan</h2><p className="mx-auto mt-1 max-w-sm text-[12px] leading-5 text-charcoal/55">Mulai dari Calculator, pilih simulasi yang kamu butuhkan, lalu simpan hasilnya sebagai rencana keuangan.</p><button onClick={() => navigate("/calculator")} className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#123524] px-5 py-3 text-[12.5px] font-semibold text-white shadow-sm"><Calculator size={15}/> Buka Calculator</button></Card>}
+      })}</div> : <section className="wpm-card-dash flex flex-col items-center py-10 text-center"><span className="wpm-icon-tile !h-14 !w-14"><Target size={24}/></span><h2 className="mt-4 text-[16px] font-semibold wpm-ink">{id ? "Belum ada target tersimpan" : "No saved goals yet"}</h2><p className="mx-auto mt-1 max-w-sm px-4 text-[13px] leading-5 wpm-mut">{id ? "Mulai dari Kalkulator, pilih simulasi yang kamu butuhkan, lalu simpan hasilnya sebagai rencana. Atau tekan Target baru." : "Start from the Calculator and save the result as a plan, or press New goal."}</p><button onClick={() => navigate("/calculator")} className="wpm-btn mt-5 !min-h-10"><Calculator size={15}/>{id ? "Buka Kalkulator" : "Open Calculator"}</button></section>}
+
+      {plans.length > 0 && <button type="button" onClick={() => navigate("/calculator")} className="wpm-mint flex w-full flex-col gap-3 rounded-[22px] p-5 text-left sm:flex-row sm:items-center sm:justify-between lg:p-6">
+        <span><span className="block text-[16px] font-semibold">{id ? "Belum tahu berapa targetnya?" : "Not sure how much you need?"}</span><span className="wpm-mintmut mt-1 block text-[13.5px]">{id ? "Hitung dulu di Kalkulator, lalu simpan hasilnya jadi rencana." : "Calculate first, then save the result as a plan."}</span></span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-[14px] font-semibold wpm-acct">{id ? "Buka Kalkulator" : "Open Calculator"} <ArrowRight size={16}/></span>
+      </button>}
 
       {allocatingId && (() => {
         const plan = plans.find((item) => item.id === allocatingId);
