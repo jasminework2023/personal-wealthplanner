@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Transaction } from "../data/types";
 import { incomeCategories, expenseCategories, savingCategories } from "../data/budgets";
-import { assetTarget } from "../data/assets";
 import { apiUrl } from "./apiBase";
 
 const TOKEN_KEY = "wealthplanner_token";
@@ -168,14 +167,6 @@ function normalizeAssetData(value: any): AssetData {
     stocksID: Array.isArray(value?.stocksID) ? value.stocksID : [],
     stocksUS: Array.isArray(value?.stocksUS) ? value.stocksUS : [],
   };
-}
-
-function mockAllocationMap(): Record<string, number> {
-  const map: Record<string, number> = {};
-  for (const c of [...incomeCategories, ...expenseCategories, ...savingCategories]) {
-    map[c.category] = c.allocation;
-  }
-  return map;
 }
 
 interface RawState {
@@ -363,10 +354,6 @@ export function useFinanceData(monthOverride?: string, includeAllMonths = false,
   function byCategory(type: Transaction["type"]) {
     const normalize = (value: unknown) => String(value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     const map = new Map<string, { category: string; realization: number }>();
-    const categorySource =
-      type === "Income" ? incomeCategories :
-      type === "Saving" ? savingCategories :
-      expenseCategories;
     const setupKey = type === "Income" ? "income" : type === "Saving" ? "saving" : "expense";
     const configured = state.setup[setupKey] || [];
     const activeSetup = configured.filter((item) => item.active && item.name.trim());
@@ -391,10 +378,11 @@ export function useFinanceData(monthOverride?: string, includeAllMonths = false,
     }
 
     const budgetMap = new Map(Object.entries(state.budgetByCategory || {}).map(([name, amount]) => [normalize(name), amount]));
-    const fallbackAllocation = new Map(categorySource.map((c) => [normalize(c.category), c.allocation]));
+    // Kategori tanpa anggaran tersimpan = 0. Jangan pakai angka contoh dari
+    // src/data/budgets.ts, karena customer akan membacanya sebagai target miliknya.
     return Array.from(map.values()).map(({ category, realization }) => ({
       category,
-      allocation: budgetMap.get(normalize(category)) ?? fallbackAllocation.get(normalize(category)) ?? 0,
+      allocation: budgetMap.get(normalize(category)) ?? 0,
       realization,
     }));
   }

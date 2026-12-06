@@ -1,6 +1,7 @@
 /* Real calculator engine ported from wealthplanner.id public calculator. */
 // @ts-nocheck
 import React from "react";
+import { Link } from "react-router-dom";
 import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info } from "lucide-react";
 import { useFinanceData } from "../lib/useFinanceData";
 import { loadFinancialPlans } from "../lib/financialPlans";
@@ -120,10 +121,9 @@ function CalculatorBody({ id, onSaveResult, onNavigate }) {
 function CheckupCalc({ onSaveResult, onNavigate }) {
   const { totalIncome, totalExpense, assets, isRealData, month } = useFinanceData();
   const [language, setLanguage] = React.useState(getAppLanguage());
-  const [loans, setLoans] = React.useState([
-    { id: "kpr", name: "KPR", payment: 5503098, years: 20, principal: 800000000 },
-    { id: "kendaraan", name: "Kendaraan", payment: 1500000, years: 2, principal: 30000000 },
-  ]);
+  // Mulai kosong: customer menambahkan pinjamannya sendiri. Dulu ada contoh
+  // KPR Rp5,5 jt + kendaraan Rp1,5 jt yang ikut dihitung ke skor.
+  const [loans, setLoans] = React.useState([]);
   const [readiness, setReadiness] = React.useState(65);
   const [protectionScore, setProtectionScore] = React.useState(0);
   const [hasProtectionScore, setHasProtectionScore] = React.useState(false);
@@ -148,9 +148,11 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
     } catch { setProtectionScore(0); setHasProtectionScore(false); }
   }, []);
 
-  const income = Math.max(0, finite(isRealData ? totalIncome : 20000000));
-  const expenses = Math.max(0, finite(isRealData ? totalExpense : 16000000));
-  const cash = isRealData ? (assets?.liquidAssets || []).reduce((s, x) => s + Math.max(0, finite(x?.value)), 0) : 40000000;
+  const income = Math.max(0, finite(isRealData ? totalIncome : 0));
+  const expenses = Math.max(0, finite(isRealData ? totalExpense : 0));
+  const cash = isRealData ? (assets?.liquidAssets || []).reduce((s, x) => s + Math.max(0, finite(x?.value)), 0) : 0;
+  // Tanpa pemasukan/pengeluaran bulan ini, skor tidak bermakna: tampilkan keadaan kosong.
+  const hasBaseline = isRealData && (income > 0 || expenses > 0);
   const investments = isRealData ? (assets?.investmentAssets || []).reduce((s, x) => s + Math.max(0, finite(x?.value)), 0) : 0;
   const safeLoans = loans.map((l) => ({ ...l, payment: Math.max(0, finite(l.payment)), years: Math.min(50, Math.max(0, finite(l.years))), principal: Math.max(0, finite(l.principal)) }));
   const totalPayments = safeLoans.reduce((s, l) => s + l.payment, 0);
@@ -188,7 +190,7 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
 
   return <CalcLayout inputs={<div style={{ display: "grid", gap: 16 }}>
     <div style={{ padding: "11px 13px", background: "rgb(var(--c-cream))", borderRadius: 12, border: "1px solid rgb(var(--c-border))", fontSize: 11, color: "rgb(var(--c-muted))", lineHeight: 1.6 }}>
-      {isId ? "Sumber data" : "Data source"}: {isRealData ? "Dashboard Finance · " + month : (isId ? "mode demo" : "demo mode")}. {isId ? "Penghasilan, pengeluaran, kas, dan investasi mengikuti data dashboard." : "Income, expenses, cash, and investments follow dashboard data."}
+      {isId ? "Sumber data" : "Data source"}: {isRealData ? "Dashboard Finance · " + month : (isId ? "data akun belum tersambung" : "account data not connected")}. {isId ? "Penghasilan, pengeluaran, kas, dan investasi mengikuti data dashboard." : "Income, expenses, cash, and investments follow dashboard data."}
     </div>
     <div>
       <div className="row-between" style={{ marginBottom: 8 }}><h4 style={{ margin: 0 }}>{isId ? "Cicilan dan utang" : "Loans and debt"}</h4><span style={{ fontSize: 11, color: "rgb(var(--c-muted))" }}>{loans.length}/10</span></div>
@@ -217,6 +219,12 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
       <div style={{ fontSize: 11, color: "rgb(var(--c-muted))", lineHeight: 1.5 }}>{isId ? "Geser sesuai penilaianmu terhadap kesiapan mencapai tujuan finansial." : "Adjust based on how ready you feel to reach your financial goals."}</div>
     </div>
   </div>} results={<div style={{ display: "grid", gap: 16, minWidth: 0 }}>
+    {!hasBaseline ? <div style={{ background: "rgb(var(--c-forest-50))", border: "1px solid rgb(var(--c-forest-100))", borderRadius: 24, padding: 20, textAlign: "center" }}>
+      <div style={{ fontSize: 11, letterSpacing: ".08em", fontWeight: 700, color: "rgb(var(--c-muted))" }}>{isId ? "SKOR KEUANGANMU" : "YOUR FINANCIAL SCORE"}</div>
+      <div style={{ marginTop: 8, fontSize: 18, fontWeight: 800, color: "rgb(var(--c-charcoal))" }}>{isId ? "Belum ada data" : "No data yet"}</div>
+      <p style={{ margin: "8px auto 14px", maxWidth: 420, fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-muted))" }}>{isId ? "Skor dihitung dari pemasukan, pengeluaran, dan saldo kas bulan ini. Catat transaksi pertamamu, lalu tambahkan cicilan di sebelah kiri jika ada." : "The score uses this month's income, expenses, and cash balance. Record your first transaction, then add any loans on the left."}</p>
+      <Link to="/transaction" style={{ display: "inline-block", padding: "10px 16px", borderRadius: 12, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>{isId ? "Catat transaksi" : "Record a transaction"} →</Link>
+    </div> : <>
     <div style={{ background: "rgb(var(--c-forest-50))", border: "1px solid rgb(var(--c-forest-100))", borderRadius: 24, padding: 20, overflow: "hidden" }}>
       <div className="row-between" style={{ alignItems: "flex-start", gap: 10 }}><div><div style={{ fontSize: 11, letterSpacing: ".08em", fontWeight: 700, color: "rgb(var(--c-muted))" }}>{isId ? "SKOR KEUANGANMU" : "YOUR FINANCIAL SCORE"}</div><div style={{ marginTop: 6, fontSize: 15, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{gradeName}</div></div><div style={{ display: "flex", alignItems: "center", gap: 8 }}><div style={{ fontSize: 48, lineHeight: 1, fontWeight: 800, color: "rgb(var(--c-accent-text))" }}>{grade}</div><button type="button" aria-expanded={showGradeInfo} aria-label={isId ? "Penjelasan nilai" : "Grade explanation"} onClick={() => setShowGradeInfo((v) => !v)} style={{ width: 25, height: 25, borderRadius: "50%", border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", cursor: "pointer" }}>!</button></div></div>
       {showGradeInfo && <p style={{ fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-muted))", margin: "10px 0 0" }}>{isId ? "A: sangat sehat (85–100); B: baik (70–84); C: sehat (55–69); D: perlu perhatian (40–54); E: kritis (di bawah 40)." : "A: excellent (85–100); B: good (70–84); C: healthy (55–69); D: needs attention (40–54); E: critical (below 40)."}</p>}
@@ -224,9 +232,10 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
       <div style={{ textAlign: "center", fontSize: 12, color: "rgb(var(--c-muted))" }}>{nextThreshold === null ? (isId ? "Grade tertinggi — pertahankan!" : "Top grade — keep it up!") : (isId ? "Butuh " + pointsToNext + " poin lagi untuk grade " + (nextThreshold === 70 ? "B" : "A") + "." : pointsToNext + " more points to grade " + (nextThreshold === 70 ? "B" : "A") + ".")}</div>
     </div>
     <div style={{ border: "1px solid rgb(var(--c-border))", borderRadius: 18, padding: 16 }}><h4 style={{ margin: "0 0 14px", color: "rgb(var(--c-charcoal))" }}>{isId ? "Rincian skor" : "Score breakdown"}</h4><div style={{ display: "grid", gap: 15 }}>{rows.map((row) => <div key={row.key}><div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}><span style={{ fontSize: 12, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{row.label}</span><span style={{ fontSize: 12, fontWeight: 800, color: "rgb(var(--c-accent-text))", whiteSpace: "nowrap" }}>{row.value} · {row.points}/20</span></div><div style={{ height: 7, borderRadius: 99, background: "rgb(var(--c-border))", marginTop: 7, overflow: "hidden" }}><div style={{ height: "100%", width: (row.points / 20 * 100) + "%", background: row.points / 20 >= .8 ? "rgb(var(--c-accent))" : row.points / 20 >= .5 ? "rgb(var(--c-muted))" : "rgb(var(--c-down))", borderRadius: 99 }}/></div><div style={{ marginTop: 4, fontSize: 10, color: "rgb(var(--c-muted))" }}>{row.hint}</div></div>)}</div></div>
+    </>}
     <div style={{ padding: 15, borderRadius: 14, background: "rgb(var(--c-cream))", border: "1px solid rgb(var(--c-border))", fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-charcoal))" }}><strong>{isId ? "Tahukah kamu?" : "Did you know?"}</strong><div style={{ marginTop: 5 }}>{isId ? "Kesehatan finansial bukan hanya soal besarnya penghasilan, tetapi juga kemampuan mengelola cicilan, menyiapkan dana darurat, dan menjaga proteksi." : "Financial health is not just about income; it also depends on managing debt, building an emergency fund, and maintaining protection."}</div></div>
     <a href="https://www.wealthplanner.id/konsultasiasuransi" target="_blank" rel="noopener noreferrer" style={{ display: "block", textAlign: "center", padding: "14px 16px", borderRadius: 14, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, textDecoration: "none" }}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss your financial plan"} →</a>
-  </div>} onSave={() => onSaveResult({ id: "checkup", title: isId ? "Pemeriksaan Kesehatan Keuangan" : "Financial Check-Up", value: isId ? "Skor " + score + "/100 · " + grade : "Score " + score + "/100 · " + grade, plan: { type: "cashflow", targetAmount: 0, monthlyAmount: income, preparedAssets: cash + investments, timeframe: 1 } })} onNavigate={onNavigate} primaryResults={[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:score+"/100",sub:"Grade "+grade+" · "+gradeName},{label:isId?"DANA DARURAT":"EMERGENCY FUND",value:decimal(emergencyMonths)+(isId?" bulan":" months"),sub:isId?"Cakupan pengeluaran bulanan":"Monthly expense coverage"}]}
+  </div>} onSave={() => onSaveResult({ id: "checkup", title: isId ? "Pemeriksaan Kesehatan Keuangan" : "Financial Check-Up", value: !hasBaseline ? (isId ? "Belum ada data" : "No data yet") : isId ? "Skor " + score + "/100 · " + grade : "Score " + score + "/100 · " + grade, plan: { type: "cashflow", targetAmount: 0, monthlyAmount: income, preparedAssets: cash + investments, timeframe: 1 } })} onNavigate={onNavigate} primaryResults={hasBaseline?[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:score+"/100",sub:"Grade "+grade+" · "+gradeName},{label:isId?"DANA DARURAT":"EMERGENCY FUND",value:decimal(emergencyMonths)+(isId?" bulan":" months"),sub:isId?"Cakupan pengeluaran bulanan":"Monthly expense coverage"}]:[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:"—",sub:isId?"Belum ada data bulan ini":"No data this month yet"}]}
       calcId="checkup" relatedId="checkup"/>;
 }
 
