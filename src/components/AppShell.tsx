@@ -36,7 +36,7 @@ export function AppShell() {
   const navLabels = language === "id" ? { home: "Beranda", goals: "Target", close: "Tutup", quickAdd: "Tulis transaksi atau unggah foto struk" } : { home: "Home", goals: "Goals", close: "Close", quickAdd: "Enter a transaction or upload a receipt photo" };
   const location = useLocation();
   const navigate = useNavigate();
-  const titleId: Record<string, string> = { "/wallets": "Wallet", "/assets": "Aset", "/": "Home", "/finance": "Net Worth Report", "/transactions": "Komunitas", "/transaction": "Transaksi", "/budgeting": "Anggaran Bulanan", "/calculator": "Kalkulator Keuangan", "/protection": "Proteksi Finansial", "/settings": "Profil & Pengaturan", "/goals": "Target", "/ai-assistant": "Asisten AI", "/guidance": "Panduan", "/checkup": "Checkup", "/calendar": "Kalender Keuangan" };
+  const titleId: Record<string, string> = { "/wallets": "Wallet", "/assets": "Aset", "/": "Home", "/finance": "Net Worth Report", "/transactions": "Komunitas", "/transaction": "Transaksi", "/budgeting": "Anggaran Bulanan", "/calculator": "Kalkulator", "/protection": "Proteksi Finansial", "/settings": "Profil & Pengaturan", "/goals": "Target", "/ai-assistant": "Asisten AI", "/guidance": "Panduan", "/checkup": "Checkup", "/calendar": "Kalender Keuangan" };
   // Tab bar mobile: 4 tab + tombol catat di tengah (mengikuti mockup).
   const tabs = [
     { to: "/", label: navLabels.home, Icon: Home },
@@ -49,7 +49,7 @@ export function AppShell() {
     return <button key={to} onClick={() => navigate(to)} aria-current={active ? "page" : undefined} className={`wpm-tab ${active ? "is-active" : ""}`}><Icon size={22} strokeWidth={active ? 2.1 : 1.8}/><span>{label}</span></button>;
   };
   useEffect(() => { const open = () => setMobileOpen(true); window.addEventListener("wealthplanner:open-menu", open); return () => window.removeEventListener("wealthplanner:open-menu", open); }, []);
-  const title = language === "en" ? (location.pathname.startsWith("/calculator/") ? "Financial Calculator" : (titles[location.pathname] ?? "Wealthplanner")) : (location.pathname.startsWith("/calculator/") ? "Kalkulator Keuangan" : (titleId[location.pathname] ?? "Wealthplanner"));
+  const title = language === "en" ? (location.pathname.startsWith("/calculator/") ? "Financial Calculator" : (titles[location.pathname] ?? "Wealthplanner")) : (location.pathname.startsWith("/calculator/") ? "Kalkulator" : (titleId[location.pathname] ?? "Wealthplanner"));
 
   return (
     <div className="min-h-screen flex bg-cream wpm-shell">
