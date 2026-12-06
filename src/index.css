@@ -1888,6 +1888,11 @@ html.dark .home-page [class*="bg-[#34D399]"] {
   background: rgb(var(--wp-accent)) !important;
 }
 
+/* Total Aset target progress: keep the bar green like its percentage. */
+html.dark .home-page .home-asset-target .home-asset-target-fill {
+  background: #9FE1CB !important;
+}
+
 html.dark .hero-neon,
 html.dark .hero-emerald,
 html.dark .hero-forest,
