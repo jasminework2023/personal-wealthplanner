@@ -1055,8 +1055,8 @@ html.dark .wallet-stack-card {
 
 /* DESIGN LAYER v3 — font + compact */
 .page-title {
-  font-family: "Instrument Serif", Georgia, serif;
-  font-weight: 400;
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 700;
   font-size: 26px;
   line-height: 1.1;
   letter-spacing: -0.02em;

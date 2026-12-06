@@ -4,107 +4,93 @@ import { getAppLanguage } from "../lib/format";
 import {
   Home,
   BarChart3,
-  Receipt,
-  CalendarRange,
+  ArrowLeftRight,
   CalendarDays,
-  CreditCard,
   PieChart,
   Calculator,
   Shield,
-  Settings,
   Wallet,
   X,
   Sparkles,
   CircleCheck,
+  Flag,
+  UserRound,
+  MessagesSquare,
 } from "lucide-react";
 import logoMark from "../assets/logo-mark-white.png";
 
-const mainLinks = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/calendar", label: "Calendar", icon: CalendarDays },
-  { to: "/transaction", label: "Transaction", icon: Receipt },
-  { to: "/budgeting", label: "Budget", icon: PieChart },
-  { to: "/finance", label: "Asset & Report", icon: BarChart3 },
-  { to: "/calculator", label: "Calculator", icon: Calculator },
-  { to: "/goals", label: "Goals", icon: CalendarRange },
-  { to: "/protection", label: "Protection", icon: Shield },
-  { to: "/ai-assistant", label: "AI Assistant", icon: Sparkles },
+type Link = { to: string; id: string; en: string; icon: any; tour?: string };
+
+// Menu utama: 7 item, urutan sama dengan mockup.
+const mainLinks: Link[] = [
+  { to: "/", id: "Beranda", en: "Home", icon: Home },
+  { to: "/wallets", id: "Wallet", en: "Wallet", icon: Wallet, tour: "menu-wallet" },
+  { to: "/transaction", id: "Transaksi", en: "Transactions", icon: ArrowLeftRight, tour: "menu-transaction" },
+  { to: "/budgeting", id: "Anggaran", en: "Budget", icon: PieChart, tour: "menu-budget" },
+  { to: "/goals", id: "Target", en: "Goals", icon: Flag, tour: "menu-goals" },
+  { to: "/calculator", id: "Kalkulator", en: "Calculator", icon: Calculator, tour: "menu-calculator" },
+  { to: "/finance", id: "Aset & Laporan", en: "Assets & Report", icon: BarChart3, tour: "menu-report" },
 ];
 
-const toolLinks = [
-  { to: "/wallets", label: "Wallet", icon: Wallet },
-  { to: "/checkup", label: "Consultation", icon: CircleCheck },
+// Menu sekunder: fitur yang sudah ada tetap bisa dibuka.
+const moreLinks: Link[] = [
+  { to: "/calendar", id: "Kalender", en: "Calendar", icon: CalendarDays },
+  { to: "/protection", id: "Proteksi", en: "Protection", icon: Shield, tour: "menu-protection" },
+  { to: "/ai-assistant", id: "Asisten AI", en: "AI Assistant", icon: Sparkles },
+  { to: "/checkup", id: "Konsultasi", en: "Consultation", icon: MessagesSquare, tour: "menu-checkup" },
+  { to: "/guidance", id: "Panduan", en: "Guide", icon: CircleCheck },
 ];
 
-function NavItem({ to, label, icon: Icon, onNavigate, dataTour }: { to: string; label: string; icon: any; onNavigate?: () => void; dataTour?: string }) {
+function NavItem({ link, id, onNavigate }: { link: Link; id: boolean; onNavigate?: () => void }) {
+  const Icon = link.icon;
   return (
     <NavLink
-      data-tour={dataTour}
-      to={to}
-      end={to === "/"}
+      data-tour={link.tour}
+      to={link.to}
+      end={link.to === "/"}
       onClick={onNavigate}
-      className={({ isActive }) =>
-        `group relative flex items-center gap-3 px-3 py-2 rounded-[10px] text-[13px] transition-all ${isActive ? "sidebar-item-active" : "sidebar-item"}`
-      }
+      className={({ isActive }) => `wpm-nav-link ${isActive ? "is-active" : ""}`}
     >
-      {({ isActive }) => (
-        <>
-          {isActive && <span className="sidebar-active-indicator absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#6EE7A8]" />}
-          <Icon size={18} strokeWidth={2} className={isActive ? "sidebar-icon-active" : "sidebar-icon"} />
-          {label}
-        </>
-      )}
+      <Icon size={18} strokeWidth={1.8} />
+      <span className="truncate">{id ? link.id : link.en}</span>
     </NavLink>
   );
 }
 
 function Brand() {
   return (
-    <div className="px-4 pt-4 pb-4">
-      <div className="flex items-center gap-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B6B47]" aria-hidden>
-          <img src={logoMark} alt="Wealthplanner" className="h-6 w-6 object-contain" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-[15px] font-semibold text-forest-900 tracking-tight">wealthplanner.id</p>
-        </div>
+    <div className="flex items-center gap-3 px-3 pb-6 pt-1">
+      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0B6B47]" aria-hidden>
+        <img src={logoMark} alt="" className="h-5 w-5 object-contain" />
       </div>
+      <p className="wpm-brand text-[15px] font-semibold tracking-[-0.01em]">wealthplanner</p>
     </div>
   );
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const [language, setLanguage] = useState(getAppLanguage());
-  useEffect(() => { const update = () => setLanguage(getAppLanguage()); window.addEventListener("wealthplanner:language-changed", update); return () => window.removeEventListener("wealthplanner:language-changed", update); }, []);
-  const labels = language === "id"
-    ? { main: "Menu Utama", tools: "Alat", report: "Aset & Laporan", budget: "Anggaran", calculator: "Kalkulator", protection: "Proteksi", checkup: "Konsultasi", profile: "Profil & Pengaturan", wallet: "Wallet", transaction: "Transaksi", goals: "Target", aiAssistant: "Asisten AI", calendar: "Kalender", guide: "Panduan" }
-    : { main: "Main", tools: "Tools", report: "Asset & Report", budget: "Budget", calculator: "Calculator", protection: "Protection", checkup: "Consultation", profile: "Profile & Settings", wallet: "Wallet", transaction: "Transaction", goals: "Goals", aiAssistant: "AI Assistant", calendar: "Calendar", guide: "Guide" };
+  useEffect(() => {
+    const update = () => setLanguage(getAppLanguage());
+    window.addEventListener("wealthplanner:language-changed", update);
+    return () => window.removeEventListener("wealthplanner:language-changed", update);
+  }, []);
+  const id = language === "id";
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex h-full flex-col px-4 py-6">
       <Brand />
-
-      <div className="px-2 flex-1 overflow-y-auto">
-        <p className="px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-charcoal/45 mt-2 mb-1.5">{labels.main}</p>
-        <nav className="flex flex-col gap-0.5 mb-4">
-          {mainLinks.map((l) => <NavItem key={l.to} {...l} dataTour={l.to === "/finance" ? "menu-report" : l.to === "/budgeting" ? "menu-budget" : l.to === "/transaction" ? "menu-transaction" : l.to === "/goals" ? "menu-goals" : l.to === "/calculator" ? "menu-calculator" : l.to === "/protection" ? "menu-protection" : undefined} label={l.to === "/finance" ? labels.report : l.to === "/budgeting" ? labels.budget : l.to === "/transaction" ? labels.transaction : l.to === "/goals" ? labels.goals : l.to === "/ai-assistant" ? labels.aiAssistant : l.to === "/calendar" ? labels.calendar : l.label} onNavigate={onNavigate} />)}
+      <div className="flex-1 overflow-y-auto">
+        <nav className="flex flex-col gap-0.5" aria-label={id ? "Menu utama" : "Main menu"}>
+          {mainLinks.map((l) => <NavItem key={l.to} link={l} id={id} onNavigate={onNavigate} />)}
         </nav>
-
-        <p className="px-3 sidebar-group-label text-[11px] font-medium uppercase tracking-[0.08em] text-charcoal/45 mt-2 mb-1.5">{labels.tools}</p>
-        <nav className="flex flex-col gap-0.5">
-          {toolLinks.map((l) => <NavItem key={l.to} {...l} dataTour={l.to === "/wallets" ? "menu-wallet" : l.to === "/checkup" ? "menu-checkup" : undefined} label={l.to === "/wallets" ? labels.wallet : l.to === "/checkup" ? labels.checkup : l.label} onNavigate={onNavigate} />)}
-          <div className="group flex items-center gap-3 px-3 py-2 rounded-[10px] text-[13px] text-charcoal/35 cursor-default">
-            <Sparkles size={18} strokeWidth={2} className="opacity-50" />
-            Community
-            <span className="ml-auto text-[9px] font-medium uppercase tracking-wide">Soon</span>
-          </div>
-          <NavItem to="/guidance" label={labels.guide} icon={CircleCheck} onNavigate={onNavigate} />
+        <div className="wpm-side-sep" />
+        <nav className="flex flex-col gap-0.5" aria-label={id ? "Menu lainnya" : "More"}>
+          {moreLinks.map((l) => <NavItem key={l.to} link={l} id={id} onNavigate={onNavigate} />)}
         </nav>
-      </div>
-
-      <div className="mx-2 mb-3">
-        <NavLink data-tour="sidebar-profile" to="/settings" onClick={onNavigate} className="sidebar-item group flex w-full items-center gap-3 px-3 py-2 rounded-[10px] text-[13px] transition-all">
-          <Settings size={18} strokeWidth={2} className="sidebar-icon" />
-          {labels.profile}
+        <div className="wpm-side-sep" />
+        <NavLink data-tour="sidebar-profile" to="/settings" onClick={onNavigate} className={({ isActive }) => `wpm-nav-link ${isActive ? "is-active" : ""}`}>
+          <UserRound size={18} strokeWidth={1.8} />
+          <span className="truncate">{id ? "Profil & Pengaturan" : "Profile & Settings"}</span>
         </NavLink>
       </div>
     </div>
@@ -113,7 +99,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function DesktopSidebar() {
   return (
-    <aside data-tour="desktop-sidebar" className="desktop-sidebar hidden lg:flex lg:flex-col w-[232px] shrink-0 h-screen sticky top-0 bg-[#F7F7F5] border-r border-[#E4E6E8]">
+    <aside data-tour="desktop-sidebar" className="wpm-side hidden lg:flex lg:flex-col w-[240px] shrink-0 h-screen sticky top-0">
       <SidebarContent />
     </aside>
   );
@@ -124,8 +110,8 @@ export function MobileSidebar({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <div className="lg:hidden fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="absolute left-0 top-0 h-full w-72 bg-[#F7F7F5] border-r border-[#E4E6E8] shadow-xl">
-        <button onClick={onClose} aria-label="Tutup menu" className="absolute right-3 top-4 p-1.5 rounded-lg hover:bg-charcoal/[0.06] text-charcoal/60">
+      <div className="wpm-side absolute left-0 top-0 h-full w-72 shadow-xl">
+        <button onClick={onClose} aria-label="Tutup menu" className="wpm-icon-btn absolute right-3 top-5">
           <X size={18} />
         </button>
         <SidebarContent onNavigate={onClose} />
