@@ -7,7 +7,8 @@ import {
   PieChart, CalendarDays, HelpCircle, CircleCheck, Settings, Menu, UserRound,
 } from "lucide-react";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell } from "recharts";
+import { ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell, AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
+import { useNetWorth } from "../lib/useNetWorth";
 import { Card, ChartCard } from "../components/Card";
 import { TransactionBadge } from "../components/TransactionBadge";
 import { AddTransactionModal } from "../components/AddTransactionModal";
@@ -19,6 +20,9 @@ import { loadFinancialPlans } from "../lib/financialPlans";
 import { useWallets } from "../lib/useWallets";
 import { HomeMonthlyCalendar } from "../components/HomeMonthlyCalendar";
 
+type NwRange = "1D" | "1M" | "3M" | "YTD" | "All";
+const NW_RANGES: { id: NwRange; label: string }[] = [{ id: "1D", label: "1D" }, { id: "1M", label: "1M" }, { id: "3M", label: "3M" }, { id: "YTD", label: "YTD" }, { id: "All", label: "All" }];
+const CATEGORY_COLORS = ["#0E9F6E", "#9AA3B2", "#E0B04A", "#6EE7A8", "#C9CDD3"];
 const PIE_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)", "var(--chart-7)", "var(--chart-8)"];
 const menus = [
   { key: "wallets", label: "Wallet", icon: Wallet, to: "/wallets" },
@@ -41,7 +45,7 @@ export function Home() {
   useEffect(() => { const update = () => setLanguage(getAppLanguage()); window.addEventListener("wealthplanner:language-changed", update); return () => window.removeEventListener("wealthplanner:language-changed", update); }, []);
   const id = language === "id";
   const { error, isRealData, loading, userId, username, transactions, totalIncome, totalExpense, totalSaving, byCategory, month, assets } = useFinanceData();
-  const { wallets } = useWallets();
+  const { wallets, totalBalance, loading: walletsLoading } = useWallets();
   // Keep Home and Report > Asset Tracker on the exact same asset calculation.
   // Wallet is the source of truth for liquid assets; investment assets come from the Asset Tracker.
   const liquidAssetsFromWallets = wallets.map((wallet) => ({ name: wallet.name, value: wallet.balance }));
@@ -238,265 +242,223 @@ export function Home() {
     setAssetPeriod(periods[(index + direction + periods.length) % periods.length]);
   };
 
+  // ---------- Net worth (sama dengan Laporan) ----------
+  const nw = useNetWorth(integratedTotalAssets, isRealData && !loading);
+  const [nwRange, setNwRange] = useState<NwRange>("1M");
+  const nwHistory = nw.history
+    .map((item) => ({ ...item, date: /^\d{4}-\d{2}$/.test(item.period) ? item.period + "-01" : item.period }))
+    .filter((item) => /^\d{4}-\d{2}-\d{2}$/.test(item.date))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  // Filter periode memakai aturan yang sama dengan Laporan > Net Worth.
+  const filterRange = (range: NwRange) => {
+    if (range === "All") return nwHistory;
+    const start = new Date();
+    if (range === "1D") start.setDate(start.getDate() - 1);
+    if (range === "1M") start.setDate(start.getDate() - 30);
+    if (range === "3M") start.setDate(start.getDate() - 90);
+    if (range === "YTD") start.setMonth(0, 1);
+    const from = new Date(start.toDateString());
+    return nwHistory.filter((item) => new Date(item.date + "T00:00:00") >= from);
+  };
+  // Hanya tampilkan filter yang punya minimal 2 titik riwayat.
+  const availableRanges = NW_RANGES.filter((r) => filterRange(r.id).length >= 2);
+  const activeRange = availableRanges.some((r) => r.id === nwRange) ? nwRange : (availableRanges.find((r) => r.id === "1M") || availableRanges[availableRanges.length - 1])?.id;
+  const nwChart = activeRange ? filterRange(activeRange).map((p) => ({ ...p, label: new Date(p.date + "T00:00:00").toLocaleDateString(id ? "id-ID" : "en-US", { day: "numeric", month: "short" }) })) : [];
+  const nwChange = nwChart.length >= 2 ? nwChart[nwChart.length - 1].netWorth - nwChart[0].netWorth : null;
+  const nwChangePct = nwChange !== null && nwChart[0].netWorth > 0 ? (nwChange / nwChart[0].netWorth) * 100 : null;
+  const rangeText: Record<NwRange, string> = id
+    ? { "1D": "dalam 24 jam", "1M": "dalam 1 bulan", "3M": "dalam 3 bulan", "YTD": "sejak awal tahun", "All": "sejak mulai mencatat" }
+    : { "1D": "in 24 hours", "1M": "in 1 month", "3M": "in 3 months", "YTD": "year to date", "All": "since you started" };
+  const nwLoading = loading || nw.loading;
+  const rpCompact = (v: number) => { const c = formatCompact(v); return c.startsWith("Rp") ? c : "Rp " + c; };
+  const hide = (text: string) => (assetsVisible ? text : "Rp ••••••");
+  const targetPct = assets.target > 0 ? (integratedTotalAssets / assets.target) * 100 : 0;
+
+  // ---------- Langkah berikutnya: kondisi sama dengan teks nextStep yang sudah ada ----------
+  const nextAction = totalExpense > totalIncome && totalIncome > 0
+    ? { label: id ? "Cek anggaran" : "Check budget", go: () => navigate("/budgeting") }
+    : assets.target > 0 && integratedTotalAssets < assets.target
+      ? { label: id ? "Lihat aset" : "View assets", go: () => navigate("/finance") }
+      : totalSaving > 0
+        ? { label: id ? "Lihat target" : "View goals", go: () => navigate("/goals") }
+        : { label: id ? "Catat transaksi" : "Add transaction", go: () => setQuickAddOpen(true) };
+
+  const daysLeft = new Date(currentYear, currentDate.getMonth() + 1, 0).getDate() - currentDate.getDate();
+  const expenseUsedPct = expenseBudget > 0 ? Math.min(100, Math.max(0, (totalExpense / expenseBudget) * 100)) : 0;
+  const greeting = id ? greetingWord() : (new Date().getHours() < 11 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening");
+  const greetingText = greeting.charAt(0) + greeting.slice(1).toLowerCase();
+  const sortedWallets = [...wallets].sort((a, b) => b.balance - a.balance);
+  let goalSettings: { names?: Record<string, string>; allocations?: Record<string, Record<string, number>> } = {};
+  try { goalSettings = JSON.parse(localStorage.getItem("wealthplanner_goal_asset_allocations_v1") || "{}"); } catch { goalSettings = {}; }
+  const goalRows = plans.slice(0, 3).map((plan) => {
+    const target = plan.targetAmount ?? plan.obligationAmount ?? plan.homePrice ?? plan.loanAmount ?? 0;
+    const allocated = Object.values(goalSettings.allocations?.[plan.id] || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+    const progress = target > 0 ? Math.min(100, Math.max(0, allocated / target * 100)) : 0;
+    const targetYear = plan.targetYear || (plan.timeframe ? new Date(plan.createdAt || Date.now()).getFullYear() + Number(plan.timeframe) : 0);
+    return { id: plan.id, name: goalSettings.names?.[plan.id] || plan.name, target, allocated, progress, targetYear };
+  });
+
+  const heroCard = (
+    <section data-tour="home-assets-budget-desktop" className="wpm-hero flex h-full min-w-0 flex-col p-6 lg:p-9">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[14px] text-white/70">{id ? "Kekayaan bersih" : "Net worth"}</p>
+        <button type="button" onClick={() => setAssetsVisible((v) => !v)} aria-label={assetsVisible ? "Sembunyikan saldo" : "Tampilkan saldo"} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white">{assetsVisible ? <Eye size={17}/> : <EyeOff size={17}/>}</button>
+      </div>
+      <button type="button" onClick={() => navigate("/finance")} className="mt-2 block min-w-0 bg-transparent text-left text-white" aria-label={id ? "Buka laporan net worth" : "Open net worth report"}>
+        {nwLoading ? <span className="inline-block h-[52px] w-[260px] max-w-full animate-pulse rounded-lg bg-white/10" /> : assetsVisible ? <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">
+          <span className="text-[22px] font-medium text-white/55 lg:text-[28px]">{nw.netWorth < 0 ? "−Rp" : "Rp"}</span>
+          <span className="truncate text-[40px] font-bold leading-none tracking-[-0.04em] wpm-num lg:text-[60px]">{formatRupiah(Math.abs(nw.netWorth)).replace(/^Rp\s?/, "")}</span>
+        </span> : <span className="text-[40px] font-bold leading-none tracking-[-0.04em] lg:text-[56px]">Rp ••••••</span>}
+      </button>
+      {!nwLoading && nw.netWorth < 0 && <p className="mt-2 text-[12px] text-rose-200">{id ? "Utang melebihi total aset" : "Liabilities exceed total assets"}</p>}
+      {!nwLoading && nwChange !== null && activeRange && <p className="mt-3 text-[14px] text-white/60"><span className={`font-semibold ${nwChange >= 0 ? "text-[#3FCF95]" : "text-rose-300"}`}>{nwChange >= 0 ? "▲ " : "▼ "}{hide(formatRupiah(Math.abs(nwChange)))}{nwChangePct !== null && assetsVisible ? ` (${nwChange >= 0 ? "+" : "−"}${Math.abs(nwChangePct).toFixed(1).replace(".", ",")}%)` : ""}</span> {rangeText[activeRange]}</p>}
+
+      <div className="mt-6 flex-1">
+        {availableRanges.length > 0 ? <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[12.5px] text-white/60">{id ? "Pergerakan kekayaan bersih" : "Net worth movement"}</p>
+            <div className="wpm-hero-seg" role="group" aria-label={id ? "Periode grafik" : "Chart period"}>{availableRanges.map((r) => <button key={r.id} type="button" aria-pressed={activeRange === r.id} onClick={() => setNwRange(r.id)} className={activeRange === r.id ? "is-on" : ""}>{id && r.id === "All" ? "Semua" : r.label}</button>)}</div>
+          </div>
+          <div className="mt-3 h-[150px] lg:h-[170px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={nwChart} margin={{ top: 6, right: 2, left: 2, bottom: 0 }}>
+                <defs><linearGradient id="homeNwFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#3FCF95" stopOpacity={0.32}/><stop offset="100%" stopColor="#3FCF95" stopOpacity={0}/></linearGradient></defs>
+                <XAxis dataKey="label" tick={{ fill: "rgba(255,255,255,0.45)", fontSize: 10.5 }} axisLine={false} tickLine={false} minTickGap={40}/>
+                <YAxis hide domain={["auto", "auto"]}/>
+                <Tooltip contentStyle={{ background: "#1F2124", border: "1px solid rgba(255,255,255,0.14)", borderRadius: 12, color: "#fff", fontSize: 11 }} formatter={(value: number) => [assetsVisible ? formatRupiah(value) : "Rp ••••••", id ? "Kekayaan bersih" : "Net worth"]}/>
+                <Area type="monotone" dataKey="netWorth" stroke="#3FCF95" strokeWidth={2.2} fill="url(#homeNwFill)" isAnimationActive={false} dot={false} activeDot={{ r: 4, fill: "#3FCF95", strokeWidth: 0 }}/>
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </> : <p className="rounded-2xl border border-dashed border-white/15 px-4 py-5 text-[12.5px] leading-5 text-white/55">{nwLoading ? (id ? "Memuat riwayat…" : "Loading history…") : (id ? "Grafik pergerakan muncul setelah riwayat terkumpul. Riwayat kekayaan bersih tercatat sekali sehari setiap kamu membuka menu Aset & Laporan." : "The movement chart appears once history builds up. Net worth history is recorded once a day when you open Assets & Report.")}</p>}
+        {nw.error && <p className="mt-2 text-[11px] text-rose-200">{nw.error}</p>}
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-white/10 pt-5 sm:flex sm:flex-wrap sm:gap-x-10">
+        <button type="button" onClick={() => navigate("/assets")} className="bg-transparent text-left"><p className="text-[12.5px] text-white/60">{id ? "Total aset" : "Total assets"}</p><p className="mt-1 text-[16px] font-semibold text-white wpm-num">{nwLoading ? "…" : hide(formatRupiah(integratedTotalAssets))}</p></button>
+        <button type="button" onClick={() => navigate("/debt")} className="bg-transparent text-left"><p className="text-[12.5px] text-white/60">{id ? "Total utang" : "Total debt"}</p><p className="mt-1 text-[16px] font-semibold text-white wpm-num">{nwLoading ? "…" : hide(formatRupiah(nw.totalLiabilities))}</p></button>
+        {assets.target > 0 && <button type="button" onClick={() => navigate("/finance")} className="bg-transparent text-left"><p className="text-[12.5px] text-white/60">{id ? "Target aset" : "Asset goal"} {hide(rpCompact(assets.target))}</p><p className="mt-1 text-[16px] font-semibold text-white wpm-num">{targetPct.toFixed(1).replace(".", id ? "," : ".")}% {id ? "tercapai" : "reached"}</p></button>}
+      </div>
+    </section>
+  );
+
+  const walletCard = (
+    <section className="wpm-card flex h-full flex-col p-6">
+      <button type="button" onClick={() => navigate("/wallets")} className="flex items-center justify-between bg-transparent text-left"><span className="wpm-title">{id ? "Saldo wallet" : "Wallet balance"}</span><ChevronRight size={18} className="wpm-mut"/></button>
+      <p className="mt-3 text-[30px] font-bold leading-none tracking-[-0.03em] wpm-ink wpm-num">{walletsLoading ? "…" : hide(formatRupiah(totalBalance))}</p>
+      {sortedWallets.length ? <div className="mt-4 space-y-2">{sortedWallets.slice(0, 3).map((w) => <div key={w.id} className="flex items-center justify-between gap-3 text-[13.5px]"><span className="flex min-w-0 items-center gap-2.5 wpm-ink2"><i className="h-2 w-2 shrink-0 rounded-full" style={{ background: w.resolvedColor || "var(--wpm-acc)" }}/><span className="truncate">{w.name}</span></span><span className="shrink-0 font-medium wpm-ink wpm-num">{hide(formatRupiah(w.balance))}</span></div>)}</div> : !walletsLoading && <p className="mt-3 text-[13px] wpm-mut">{id ? "Belum ada wallet. Tambahkan rekening atau kas pertamamu." : "No wallets yet."}</p>}
+      {sortedWallets.length > 3 && <p className="mt-3 border-t pt-3 text-[12.5px] wpm-line wpm-mut">+{sortedWallets.length - 3} {id ? "wallet lainnya" : "more wallets"}</p>}
+    </section>
+  );
+
+  const budgetCard = (
+    <section data-tour="home-budget-desktop" className="wpm-card flex h-full flex-col p-6">
+      <button type="button" onClick={() => navigate("/budgeting")} className="flex items-center justify-between gap-2 bg-transparent text-left"><span className="wpm-title">{id ? `Sisa anggaran ${monthLabel}` : `Remaining budget ${monthLabel}`}</span><span className="text-[12.5px] wpm-mut">{daysLeft} {id ? "hari lagi" : "days left"}</span></button>
+      <p className="mt-3 text-[30px] font-bold leading-none tracking-[-0.03em] wpm-ink wpm-num">{loading ? "…" : hide(formatRupiah(remainingBudget))}</p>
+      {hasBudget && expenseBudget > 0 ? <>
+        <div className="wpm-bar wpm-bar-ink mt-4"><i style={{ width: `${expenseUsedPct}%` }}/></div>
+        <p className="mt-2.5 text-[12.5px] wpm-mut">{id ? "Terpakai" : "Spent"} {hide(formatRupiah(totalExpense))} {id ? "dari" : "of"} {hide(formatRupiah(expenseBudget))}</p>
+      </> : <button type="button" onClick={() => navigate("/budgeting")} className="wpm-link mt-3 self-start">{id ? "Atur anggaran →" : "Set a budget →"}</button>}
+      <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+        <div className="wpm-soft rounded-[14px] px-3.5 py-2.5"><p className="text-[12px] wpm-mut">{id ? "Pemasukan" : "Income"}</p><p className="mt-0.5 truncate text-[14px] font-semibold wpm-up wpm-num">{hide(formatRupiah(totalIncome))}</p></div>
+        <div className="wpm-soft rounded-[14px] px-3.5 py-2.5"><p className="text-[12px] wpm-mut">{id ? "Pengeluaran" : "Expenses"}</p><p className="mt-0.5 truncate text-[14px] font-semibold wpm-ink wpm-num">{hide(formatRupiah(totalExpense))}</p></div>
+      </div>
+    </section>
+  );
+
+  const nextStepCard = (
+    <section className="wpm-card flex h-full flex-col p-6">
+      <p className="text-[13px] font-semibold wpm-acct">{id ? "Langkah berikutnya" : "Next step"}</p>
+      <p className="mt-3 text-[15px] leading-relaxed wpm-ink">{nextStep}</p>
+      <button type="button" onClick={nextAction.go} className="wpm-btn mt-auto w-full !mt-5">{nextAction.label}</button>
+    </section>
+  );
+
+  const goalsCard = (
+    <section className="wpm-card home-goals-card flex h-full flex-col p-6">
+      <div className="mb-2 flex items-center justify-between"><h2 className="wpm-title">{id ? "Target" : "Goals"}</h2><button type="button" onClick={() => navigate("/goals")} className="wpm-link">{id ? "Lihat semua" : "View all"}</button></div>
+      {goalRows.length ? goalRows.map((g) => <button key={g.id} type="button" onClick={() => navigate("/goals")} className="wpm-row w-full bg-transparent text-left">
+        <span className="relative h-12 w-12 shrink-0 rounded-full" style={{ background: `conic-gradient(var(--wpm-acc) ${g.progress}%, var(--wpm-soft) 0)` }}><span className="absolute inset-[5px] rounded-full" style={{ background: "var(--wpm-card)" }}/></span>
+        <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold wpm-ink">{g.name}</span><span className="mt-0.5 block truncate text-[12.5px] wpm-mut wpm-num">{hide(rpCompact(g.allocated))} {id ? "dari" : "of"} {hide(rpCompact(g.target))}{g.targetYear ? ` · ${g.targetYear}` : ""}</span></span>
+        <span className="shrink-0 text-[18px] font-bold wpm-ink wpm-num">{Math.round(g.progress)}%</span>
+      </button>) : <div className="flex flex-1 flex-col items-start justify-center py-4"><p className="text-[13.5px] wpm-mut">{id ? "Belum ada target. Hitung dulu di Kalkulator, lalu simpan jadi target." : "No goals yet. Use a calculator, then save it as a goal."}</p><button type="button" onClick={() => navigate("/calculator")} className="wpm-link mt-2">{id ? "Buka Kalkulator →" : "Open Calculator →"}</button></div>}
+    </section>
+  );
+
+  const recentCard = (
+    <section className="wpm-card flex h-full flex-col p-6">
+      <div className="mb-2 flex items-center justify-between"><h2 className="wpm-title">{id ? "Transaksi terbaru" : "Recent transactions"}</h2><button type="button" onClick={() => navigate("/transaction")} className="wpm-link">{id ? "Semua" : "All"}</button></div>
+      {recent.length ? recent.slice(0, 4).map((t, i) => <div key={t.sheetRow ?? `${t.date}-${t.description}-${i}`} className="wpm-row">
+        <div className="min-w-0"><p className="truncate text-[14px] wpm-ink">{t.description || t.category}</p><p className="mt-0.5 truncate text-[12px] wpm-mut">{[t.wallet, t.category, t.date].filter(Boolean).join(" · ")}</p></div>
+        <p className={`shrink-0 text-[14px] font-semibold wpm-num ${t.type === "Income" ? "wpm-up" : "wpm-ink"}`}>{t.type === "Income" ? "+" : "−"}{hide(formatRupiah(t.amount))}</p>
+      </div>) : <p className="py-6 text-[13px] wpm-mut">{id ? "Belum ada transaksi. Tekan Catat transaksi untuk mulai." : "No transactions yet."}</p>}
+    </section>
+  );
+
+  const categoryCard = (
+    <section className="wpm-card p-6">
+      <h2 className="wpm-title">{id ? "Pengeluaran per kategori" : "Expenses by category"}</h2>
+      <p className="mt-1 text-[12.5px] wpm-mut">{id ? "Distribusi pengeluaran yang tercatat bulan ini" : "Recorded expenses this month"}</p>
+      {expenseChartData.length ? <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row">
+        <div className="relative h-[150px] w-[150px] shrink-0">
+          <ResponsiveContainer width="100%" height="100%"><RechartsPieChart><Pie data={expenseChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={56} outerRadius={70} paddingAngle={2} stroke="none" isAnimationActive={false}>{expenseChartData.map((item, index) => <Cell key={item.name} fill={CATEGORY_COLORS[index]}/>)}</Pie></RechartsPieChart></ResponsiveContainer>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-[11px] wpm-mut">Total</span><span className="text-[15px] font-semibold wpm-ink wpm-num">{hide(rpCompact(expenseChartData.reduce((s, x) => s + x.value, 0)))}</span></div>
+        </div>
+        <div className="w-full min-w-0 flex-1">{expenseChartData.map((item, index) => <div key={item.name} className="wpm-row !py-2"><span className="flex min-w-0 items-center gap-2.5 text-[13px] wpm-ink2"><i className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: CATEGORY_COLORS[index] }}/><span className="truncate">{item.name}</span></span><span className="flex shrink-0 gap-3 text-[13px] wpm-num"><span className="wpm-mut">{Math.round(item.percentage)}%</span><span className="font-medium wpm-ink">{hide(formatRupiah(item.value))}</span></span></div>)}</div>
+      </div> : <p className="py-8 text-[13px] wpm-mut">{id ? "Belum ada data pengeluaran untuk ditampilkan." : "No expense data yet."}</p>}
+    </section>
+  );
+
+  const cashFlowCard = (
+    <section className="wpm-card p-6">
+      <h2 className="wpm-title">{id ? "Arus kas" : "Cash flow"}</h2>
+      <p className="mt-1 text-[12.5px] wpm-mut">{id ? "Pemasukan, pengeluaran, dan tabungan bulan ini" : "Income, expenses, and savings this month"}</p>
+      <div className="mt-4 space-y-3.5">{[
+        { label: id ? "Pemasukan" : "Income", value: totalIncome, color: "var(--wpm-acc)" },
+        { label: id ? "Pengeluaran" : "Expenses", value: totalExpense, color: "#9AA3B2" },
+        { label: id ? "Tabungan" : "Savings", value: totalSaving, color: "#378ADD" },
+      ].map((item) => <div key={item.label}><div className="flex items-center justify-between gap-3 text-[13px]"><span className="wpm-mut">{item.label}</span><span className="font-medium wpm-ink wpm-num">{hide(formatRupiah(item.value))}</span></div><div className="wpm-bar mt-1.5"><i style={{ width: `${Math.min(100, Math.max(0, (item.value / cashFlowBase) * 100))}%`, background: item.color }}/></div></div>)}</div>
+      <p className="wpm-chip mt-4">{id ? `Menabung ${totalIncome > 0 ? Math.round((totalSaving / totalIncome) * 100) : 0}% dari pemasukan` : `Saving ${totalIncome > 0 ? Math.round((totalSaving / totalIncome) * 100) : 0}% of income`}</p>
+    </section>
+  );
+
   return (
-    <div className="home-page flex flex-col gap-3 bg-[#F4F5F7] pb-4" data-tour-loading={loading ? "true" : "false"}>
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wealthplanner:open-menu"))} aria-label={id ? "Buka menu" : "Open menu"} className="wpm-icon-btn lg:hidden"><Menu size={17}/></button><p className="truncate text-[12px] font-medium text-charcoal/50">{today}</p></div><div className="flex items-center gap-2 md:hidden"><button type="button" data-tour="mobile-bottom-profile" onClick={() => navigate("/settings")} aria-label={id ? "Profil & Pengaturan" : "Profile & Settings"} className="wpm-icon-btn"><UserRound size={16}/></button><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wealthplanner:start-tour", { detail: { type: "main", route: "/" } }))} aria-label="Mulai panduan interaktif" className="flex h-8 w-8 items-center justify-center rounded-full border border-forest-100 bg-surface text-forest-800 shadow-sm dark:border-[#2B2D30] dark:bg-[#141516] dark:text-[#B9BDC3]"><HelpCircle size={15}/></button><ThemeToggle variant="compact" />{isRealData && !error && <span data-tour="connection-status" title="Data tersambung — token aktif" aria-label="Data tersambung — token aktif" className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#6EE7A8]/20 text-forest-700"><span className="text-[12px] font-bold">✓</span></span>}</div></div>
-        <h1 className="text-[28px] font-bold leading-[1.1] tracking-[-0.03em] text-forest-900">{(id ? greetingWord() : (new Date().getHours() < 11 ? "Good Morning" : new Date().getHours() < 15 ? "Good Afternoon" : new Date().getHours() < 18 ? "Good Afternoon" : "Good Evening"))}{displayName ? `, ${displayName}` : ""} <span aria-hidden>👋</span></h1>
-        <p className="text-[13.5px] text-charcoal/60">{id ? `Ringkasan keuanganmu untuk ${monthLabel} ${currentYear}.` : `Your Financial Summary for ${monthLabel} ${currentYear}.`}</p>
+    <div className="home-page wpm-page mx-auto flex w-full max-w-[1120px] flex-col gap-4 pb-4 lg:gap-5" data-tour-loading={loading ? "true" : "false"}>
+      <header className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2 lg:hidden">
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wealthplanner:open-menu"))} aria-label={id ? "Buka menu" : "Open menu"} className="wpm-icon-btn"><Menu size={17}/></button>
+          <div className="flex items-center gap-2">
+            {isRealData && !error && <span data-tour="connection-status" title="Data tersambung — token aktif" aria-label="Data tersambung — token aktif" className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#6EE7A8]/25 text-[12px] font-bold wpm-acct">✓</span>}
+            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wealthplanner:start-tour", { detail: { type: "main", route: "/" } }))} aria-label="Mulai panduan interaktif" className="wpm-icon-btn"><HelpCircle size={16}/></button>
+            <ThemeToggle variant="compact" />
+            <button type="button" data-tour="mobile-bottom-profile" onClick={() => navigate("/settings")} aria-label={id ? "Profil & Pengaturan" : "Profile & Settings"} className="wpm-icon-btn"><UserRound size={16}/></button>
+          </div>
+        </div>
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="wpm-eyebrow">{today}</p>
+            <h1 className="wpm-h1 mt-1">{greetingText}{displayName ? `, ${displayName}` : ""}</h1>
+          </div>
+          <div className="hidden shrink-0 lg:block"><button type="button" data-tour="home-add-transaction" onClick={() => setQuickAddOpen(true)} className="wpm-btn"><Plus size={17}/>{id ? "Catat transaksi" : "Add transaction"}</button></div>
+        </div>
+      </header>
 
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
+        <div data-tour="home-assets-budget-mobile" className="order-1 min-w-0 lg:col-span-2">{heroCard}</div>
+        <div className="order-3 min-w-0 lg:order-2"><HomeMonthlyCalendar transactions={allTxs} userId={userId} /></div>
+        <div className="order-2 min-w-0 lg:order-3">{walletCard}</div>
+        <div className="order-4 min-w-0">{budgetCard}</div>
+        <div className="order-5 min-w-0">{nextStepCard}</div>
       </div>
 
-      <div data-tour="home-assets-budget-desktop" className="hidden md:grid md:grid-cols-2 gap-3 items-stretch">
-        <div role="button" tabIndex={0}
-          onClick={() => navigate("/finance")}
-          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate("/finance"); } }}
-          data-tour="home-assets-desktop" className="home-asset-summary hero-neutral h-full min-w-0 cursor-pointer overflow-hidden rounded-[20px] p-4 text-white transition hover:-translate-y-0.5">
-          <div className="relative">
-            <button type="button"
-              onClick={(event) => { event.stopPropagation(); setAssetsVisible((visible) => !visible); }}
-              aria-label={assetsVisible ? "Sembunyikan saldo" : "Tampilkan saldo"}
-              data-tour="home-eye-desktop" className="absolute -right-1 -top-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition hover:bg-white/10">
-              {assetsVisible ? <Eye size={19} strokeWidth={2}/> : <EyeOff size={19} strokeWidth={2}/>}
-            </button>
-          </div>
-          <p className="text-[12px] font-medium tracking-[-0.02em] text-white/70">{id ? "Total Aset" : "Total Assets"}</p>
-          <div className="mt-1 min-w-0 break-words text-[44px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-white">
-            {renderMoney(integratedTotalAssets, assetsVisible, "text-[44px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-white", 44)}
-          </div>
-          {renderAssetTargetProgress(id ? "Progress target" : "Goal progress")}
-
-        </div>
-
-        <div role="button" tabIndex={0}
-          onClick={() => navigate("/budgeting")}
-          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate("/budgeting"); } }}
-          data-tour="home-budget-desktop" className="hero-neutral h-full min-w-0 cursor-pointer overflow-hidden rounded-[20px] p-4 text-white transition hover:-translate-y-0.5">
-          <p className="mt-1.5 text-[12px] font-medium tracking-[-0.02em] text-white/70">{id ? "Sisa anggaran" : "Remaining budget"}</p>
-          <div className="mt-0.5 min-w-0 break-words text-[34px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums" style={{ fontSize: "34px" }}>
-            {hasBudget ? renderMoney(remainingBudget, assetsVisible, "text-[34px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums", 34) : (assetsVisible ? renderMoney(0, true, "text-[34px] font-medium leading-[1.1] tracking-[-0.02em] tabular-nums", 34) : "Rp ••••••")}
-          </div>
-          {!hasBudget && <p className="mt-1 text-[11px] text-white/55">{id ? "Atur anggaran" : "Set a budget"}</p>}
-          <div className="mt-2 grid min-h-[46px] grid-cols-2 gap-2">
-            <div className="min-w-0 rounded-[12px] bg-white/10 px-3 py-2">
-              <span className="text-[11px] font-medium text-white/60">{id ? "Penghasilan" : "Income"}</span>
-              <p className="mt-0.5 min-w-0 truncate text-[16px] font-semibold tabular-nums">{assetsVisible ? formatRupiah(totalIncome) : "Rp ••••••"}</p>
-            </div>
-            <div className="min-w-0 rounded-[12px] bg-white/10 px-3 py-2">
-              <span className="text-[11px] font-medium text-white/60">{id ? "Pengeluaran" : "Expenses"}</span>
-              <p className="mt-0.5 min-w-0 truncate text-[16px] font-semibold tabular-nums">{assetsVisible ? formatRupiah(totalExpense) : "Rp ••••••"}</p>
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
+        <div className="order-2 min-w-0 lg:order-1">{goalsCard}</div>
+        <div className="order-1 min-w-0 lg:order-2">{recentCard}</div>
       </div>
 
-      <section className="md:hidden order-1">
-        <div ref={summaryScrollRef} data-tour="home-assets-budget-mobile" className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="w-full min-w-full snap-start pr-0">
-            <div className="home-mobile-asset-card h-[240px] w-full min-w-0 overflow-hidden rounded-[20px] border border-[#3A3B3D] bg-[#292A2D] p-4 text-[#F5F5F5] shadow-[0_12px_36px_rgba(17,24,39,.10)]">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/55">Asset Tracker</span>
-                <button type="button" onClick={() => setAssetsVisible((visible) => !visible)} aria-label={assetsVisible ? "Sembunyikan saldo" : "Tampilkan saldo"} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/10 text-white">
-                  {assetsVisible ? <Eye size={17} /> : <EyeOff size={17} />}
-                </button>
-              </div>
-              <div role="button" tabIndex={0} onClick={() => navigate("/assets")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate("/assets"); } }} className="mt-3 cursor-pointer">
-                <p className="text-[12px] font-medium text-white/55">Total aset</p>
-                <div className="mt-0.5 min-w-0 truncate text-[27px] font-extrabold leading-tight tracking-[-0.035em] tabular-nums">{renderMoney(integratedTotalAssets, assetsVisible, "text-[27px] font-extrabold leading-tight tracking-[-0.035em] tabular-nums", 27)}</div>
-                {renderAssetTargetProgress(id ? "Progress target" : "Goal progress")}
-              </div>
-            </div>
-          </div>
-
-          <div className="w-full min-w-full snap-start pl-0">
-            <div className="home-mobile-budget-card h-[240px] w-full min-w-0 overflow-hidden rounded-[20px] border border-[#3A3B3D] bg-[#292A2D] p-4 text-[#F5F5F5] shadow-[0_12px_36px_rgba(17,24,39,.10)]">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/55">Budget Tracker</span>
-                <button type="button" onClick={() => setAssetsVisible((visible) => !visible)} aria-label={assetsVisible ? "Sembunyikan saldo" : "Tampilkan saldo"} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/10 text-white">
-                  {assetsVisible ? <Eye size={17} /> : <EyeOff size={17} />}
-                </button>
-              </div>
-              <div role="button" tabIndex={0} onClick={() => navigate("/budgeting")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate("/budgeting"); } }} className="mt-3 cursor-pointer">
-                <p className="text-[12px] font-medium text-white/55">Sisa anggaran</p>
-                <div className="mt-1 grid min-w-0 grid-cols-[minmax(0,1fr)_56px] items-center gap-3">
-                  <div className="min-w-0 truncate text-[24px] font-extrabold leading-tight tracking-[-0.035em] tabular-nums">{hasBudget ? renderMoney(remainingBudget, assetsVisible, "text-[27px] font-extrabold leading-tight tracking-[-0.035em] tabular-nums", 27) : (assetsVisible ? renderMoney(0, true, "text-[27px] font-extrabold leading-tight tracking-[-0.035em] tabular-nums", 27) : "Rp ••••••")}</div>
-                  <div className="relative h-[56px] w-[56px] shrink-0 rounded-full" style={{ background: `conic-gradient(#34D399 ${Math.min(100, Math.max(0, hasBudget && expenseBudget > 0 ? (totalExpense / expenseBudget) * 100 : 0))}%, #D1D5DB 0)` }}>
-                    <div className="absolute inset-[8px] flex items-center justify-center rounded-full bg-[#292A2D]"><span className="text-[11px] font-extrabold tabular-nums text-white">{hasBudget && expenseBudget > 0 ? Math.round(Math.min(100, (totalExpense / expenseBudget) * 100)) : 0}%</span></div>
-                  </div>
-                </div>
-                {!hasBudget && <p className="mt-1 text-[10.5px] text-white/40">Atur anggaran untuk melihat sisa budget</p>}
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <div className="min-w-0 rounded-[14px] bg-white/10 px-3 py-2.5"><span className="text-[10.5px] font-medium text-white/45">Penghasilan</span><p className="mt-0.5 truncate text-[14px] font-semibold tabular-nums">{assetsVisible ? formatRupiah(totalIncome) : "Rp ••••••"}</p></div>
-                  <div className="min-w-0 rounded-[14px] bg-white/10 px-3 py-2.5"><span className="text-[10.5px] font-medium text-white/45">Pengeluaran</span><p className="mt-0.5 truncate text-[14px] font-semibold tabular-nums">{assetsVisible ? formatRupiah(totalExpense) : "Rp ••••••"}</p></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="mt-2 flex items-center justify-center gap-1.5" aria-label={id ? "Pilih ringkasan" : "Select summary"}>
-          {(["asset", "budget"] as const).map((tab) => (
-            <button key={tab} type="button" onClick={() => scrollToSummary(tab)} aria-label={tab === "asset" ? "Asset Tracker" : "Budget Tracker"} className={`h-1.5 rounded-full transition-all ${summaryTab === tab ? "w-5 bg-forest-700" : "w-1.5 bg-forest-200"}`}>{/* indicator */}</button>
-          ))}
-        </div>
-      </section>
-
-      <section data-tour="main-menu" className="order-2 md:order-none mt-1 mb-1">
-        <div className="mb-2 flex items-center">
-          <button data-tour="main-menu-heading" type="button" onClick={() => setMenuExpanded((value) => !value)} aria-expanded={menuExpanded} aria-label={menuExpanded ? (id ? "Tutup menu lainnya" : "Hide more menus") : (id ? "Tampilkan semua menu" : "Show all menus")} className="flex items-center gap-1.5 rounded-full px-0.5 py-0 text-[16px] font-bold tracking-[-0.02em] text-[#17191C] dark:text-[#F5F5F5]">
-            <span>{id ? "Menu Utama" : "Main Menu"}</span>
-            <ChevronRight size={17} className={`transition-transform ${menuExpanded ? "-rotate-90" : "rotate-90"}`} />
-          </button>
-        </div>
-        <div className="grid grid-cols-4 gap-x-1 gap-y-3 rounded-[22px] border border-[#E5E7EB] bg-white px-3 pt-2.5 pb-3 shadow-[0_8px_24px_rgba(17,24,39,.06)]">
-          {menus.map(({ label, icon: Icon, to }, index) => (
-            <button key={label} type="button" onClick={() => to && navigate(to)}
-              className={`relative flex min-h-[68px] flex-col items-center justify-center gap-2 rounded-xl bg-transparent px-1 py-1.5 text-center transition ${index >= 4 && !menuExpanded ? "hidden" : ""} hover:bg-[#F8F9FA]`}>
-              <Icon size={21} strokeWidth={1.9} className="text-[#111827]" />
-              <span className="text-[11px] font-medium leading-tight text-[#111827]">{label}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      
-
-      <div className="order-3 md:order-none"><HomeMonthlyCalendar transactions={allTxs} userId={userId} /></div>
-      
-
-      <div className="home-tx-goals order-4 md:order-none grid grid-cols-1 items-stretch gap-3 lg:grid-cols-2">
-        <div className="order-6 flex min-w-0 md:order-none"><Card className="home-equal-card flex w-full flex-col">
-        <div className="mb-2 flex min-h-8 items-center justify-between"><h2 className="section-title">{id ? "Transaksi Terbaru" : "Recent Transactions"}</h2><button onClick={() => navigate("/transaction")} className="inline-flex items-center gap-0.5 rounded-full bg-forest-50 px-3 py-1.5 text-[12px] font-semibold text-forest-700">{id ? "Semua transaksi" : "All transactions"} <ChevronRight size={14}/></button></div>
-        {recent.length ? <div className="flex flex-col divide-y divide-charcoal/8">{recent.map((t, i) => <div key={t.sheetRow ?? `${t.date}-${t.description}-${i}`} className="flex items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${t.type === "Income" ? "bg-[#EEF0F2] text-[#15803D]" : t.type === "Expense" ? "bg-[#EEF0F2] text-[#15803D]" : "bg-[#EEF0F2] text-[#15803D]"}`}>{t.type === "Income" ? <ArrowDownLeft size={19}/> : t.type === "Expense" ? <ArrowUpRight size={19}/> : <PiggyBank size={19}/>}</span><div className="min-w-0"><p className="truncate text-[13.5px] font-semibold text-forest-900">{t.description}</p><p className="mt-0.5 truncate text-[11.5px] text-charcoal/50">{t.category} · {t.date}</p></div></div><p className={`num shrink-0 text-[13.5px] font-semibold ${t.type === "Expense" ? "text-rose-600" : "text-forest-700"}`}>{t.type === "Expense" ? "−" : "+"}{formatRupiah(t.amount)}</p></div>)}</div> : <p className="py-8 text-center text-[12px] text-charcoal/45">{id ? "Belum ada transaksi. Tekan tombol + untuk mulai mencatat." : "No transactions yet. Press + to start recording."}</p>}
-      </Card></div>
-
-      
-        <div className="order-8 flex min-w-0 md:order-none"><Card className="home-equal-card home-goals-card flex w-full flex-col">
-        <div className="mb-3 flex min-h-8 items-center justify-between gap-2">
-          <h2 className="section-title">Goals</h2>
-          <div className="flex items-center gap-2.5">
-            <button onClick={() => navigate("/goals")} className="min-h-8 rounded-full bg-transparent px-0.5 text-[12px] font-medium text-[#6B7280] dark:text-[#9CA3AF]">{id ? "Lihat semua" : "View all"}</button>
-            <button onClick={() => navigate("/calculator")} aria-label={id ? "Tambah goal" : "Add goal"} className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,.05)] dark:border-[#24272F] dark:bg-[#14161B] dark:text-[#F3F4F6]"><Plus size={15}/></button>
-          </div>
-        </div>
-        {plans.length ? <div className="flex flex-1 flex-col gap-3">{(() => {
-          let goalSettings: { names?: Record<string, string>; allocations?: Record<string, Record<string, number>> } = {};
-          try { goalSettings = JSON.parse(localStorage.getItem("wealthplanner_goal_asset_allocations_v1") || "{}"); } catch { goalSettings = {}; }
-          return plans.slice(0, 3).map((plan) => {
-            const target = plan.targetAmount ?? plan.obligationAmount ?? plan.homePrice ?? plan.loanAmount ?? 0;
-            const allocated = Object.values(goalSettings.allocations?.[plan.id] || {}).reduce((sum, value) => sum + Number(value || 0), 0);
-            const progress = target > 0 ? Math.min(100, Math.max(0, allocated / target * 100)) : 0;
-            const goalName = goalSettings.names?.[plan.id] || plan.name;
-            const remaining = Math.max(0, target - allocated);
-            const targetYear = plan.targetYear || (plan.timeframe ? new Date(plan.createdAt || Date.now()).getFullYear() + Number(plan.timeframe) : 0);
-            return <button key={plan.id} type="button" onClick={() => navigate("/goals")} className="home-goal-item w-full rounded-[16px] border border-[#E5E7EB] bg-white p-3.5 text-left transition hover:bg-[#F8F9FA] dark:border-[#24272F] dark:bg-[#14161B]">
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="min-w-0">
-                  <p className="truncate text-[13.5px] font-semibold text-[#111827] dark:text-[#F3F4F6]">{goalName}</p>
-                  <p className="mt-0.5 truncate text-[11.5px] [font-variant-numeric:tabular-nums] text-[#6B7280] dark:text-[#9CA3AF]">{formatRupiah(allocated)} {id ? "dari" : "of"} {formatRupiah(target)}</p>
-                </div>
-                <span className="shrink-0 text-[13px] font-bold [font-variant-numeric:tabular-nums] text-[#047853] dark:text-[#6EE7A8]">{Math.round(progress)}%</span>
-              </div>
-              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#EEF0F2] dark:bg-[#24272F]"><div className="h-full rounded-full bg-gradient-to-r from-[#4ADE9F] to-[#0E9F6E] transition-all" style={{ width: progress + "%" }}/></div>
-              <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
-                <span>{targetYear ? `Target ${targetYear}` : (id ? "Target belum diatur" : "No target date")}</span>
-                <span className="[font-variant-numeric:tabular-nums]">{id ? "Sisa" : "Left"} {formatRupiah(remaining)}</span>
-              </div>
-            </button>;
-          });
-        })()}</div> : <div className="flex flex-1 flex-col items-center justify-center rounded-[16px] border border-dashed border-[#E5E7EB] bg-white px-3 py-6 text-center dark:border-[#24272F] dark:bg-[#14161B]"><span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ECEEF2] text-[#6B7280]"><Target size={21}/></span><p className="mt-2 text-[13px] font-semibold text-[#111827] dark:text-[#F3F4F6]">{id ? "Belum ada goals" : "No goals yet"}</p><p className="mt-1 text-[12px] text-[#6B7280] dark:text-[#9CA3AF]">{id ? "Mulai dari kalkulator, lalu simpan hasil perencanaanmu." : "Start from the calculator, then save your plan."}</p><button onClick={() => navigate("/calculator")} className="mt-4 rounded-full bg-[#123524] px-5 py-2.5 text-[12.5px] font-semibold text-white">{id ? "Buka Calculator" : "Open Calculator"}</button></div>}
-      </Card></div>
-
-      
-      </div>
-
-      <div className="order-9 md:order-none grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Card className="order-2 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-none">
-          <div className="mb-5">
-            <h2 className="text-[15px] font-medium leading-tight tracking-[-0.01em] text-[#111827]">{id ? "Arus Kas" : "Cash Flow"}</h2>
-            <p className="mt-1 text-[12px] leading-snug text-[#6B7280]">{id ? "Pemasukan, pengeluaran, dan tabungan bulan ini" : "Income, expenses, and savings this month"}</p>
-          </div>
-
-          <div className="space-y-4" aria-label={id ? "Arus kas bulan ini" : "Cash flow this month"}>
-            {[
-              { label: id ? "Pemasukan" : "Income", value: totalIncome, color: "#1D9E75" },
-              { label: id ? "Pengeluaran" : "Expenses", value: totalExpense, color: "#9AA3B2" },
-              { label: id ? "Tabungan" : "Savings", value: totalSaving, color: "#378ADD" },
-            ].map((item) => (
-              <div key={item.label}>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[13px] text-[#6B7280]">{item.label}</span>
-                  <span className="text-[13px] font-medium tabular-nums text-[#111827]">{formatRupiah(item.value)}</span>
-                </div>
-                <div className="mt-1.5 h-[10px] overflow-hidden rounded-full bg-[#ECEEF2]" aria-hidden="true">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{ width: `${Math.min(100, Math.max(0, (item.value / cashFlowBase) * 100))}%`, backgroundColor: item.color }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-5 inline-flex max-w-full rounded-full bg-[#DDF2DE] px-4 py-2 text-[12px] font-medium text-[#166534]">
-            {id ? `Menabung ${totalIncome > 0 ? Math.round((totalSaving / totalIncome) * 100) : 0}% dari pemasukan` : `Saving ${totalIncome > 0 ? Math.round((totalSaving / totalIncome) * 100) : 0}% of income`}
-          </div>
-        </Card>
-
-        <Card className="order-1 rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-none">
-          <div className="mb-4">
-            <h2 className="text-[15px] font-medium leading-tight tracking-[-0.01em] text-[#111827]">{id ? "Pengeluaran per Kategori" : "Expenses by Category"}</h2>
-            <p className="mt-1 text-[12px] leading-snug text-[#6B7280]">{id ? "Distribusi pengeluaran yang tercatat" : "Distribution of recorded expenses"}</p>
-          </div>
-
-          {expenseChartData.length ? (
-            <>
-              <div className="flex justify-center" aria-label={id ? "Donut pengeluaran per kategori" : "Expense category donut chart"} title={id ? "Pengeluaran per kategori" : "Expenses by category"}>
-                <div className="relative h-[190px] w-[190px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <RechartsPieChart>
-                      <Pie
-                        data={expenseChartData}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={72}
-                        outerRadius={88}
-                        paddingAngle={2}
-                        stroke="none"
-                        isAnimationActive={false}
-                      >
-                        {expenseChartData.map((item, index) => (
-                          <Cell
-                            key={item.name}
-                            fill={["#0F6E56", "#9AA3B2", "#E0B04A", "#9FE1CB", "#DDE1E6"][index]}
-                          />
-                        ))}
-                      </Pie>
-                    </RechartsPieChart>
-                  </ResponsiveContainer>
-                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-[11px] text-[#6B7280]">Total</span>
-                    <span className="mt-0.5 text-[16px] font-medium leading-tight tabular-nums text-[#111827]">{formatCompact(expenseChartData.reduce((sum, item) => sum + item.value, 0))}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-2 divide-y divide-[#E5E7EB] border-t border-[#E5E7EB]">
-                {expenseChartData.map((item, index) => (
-                  <div key={item.name} className="flex min-w-0 items-center gap-2.5 py-2.5">
-                    <span className="h-[10px] w-[10px] shrink-0 rounded-[2px]" style={{ backgroundColor: ["#0F6E56", "#9AA3B2", "#E0B04A", "#9FE1CB", "#DDE1E6"][index] }} aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate text-[13px] text-[#111827]">{item.name}</span>
-                    <span className="w-10 shrink-0 text-right text-[12px] text-[#6B7280] tabular-nums">{Math.round(item.percentage)}%</span>
-                    <span className="w-[96px] shrink-0 text-right text-[13px] font-medium tabular-nums text-[#111827]">{formatRupiah(item.value)}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="py-12 text-center text-[12px] text-[#6B7280]">{id ? "Belum ada data pengeluaran untuk ditampilkan." : "No expense data to display yet."}</p>
-          )}
-        </Card>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
+        {categoryCard}
+        {cashFlowCard}
       </div>
 
       {quickAddOpen && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-4 sm:items-center" onClick={() => setQuickAddOpen(false)}>

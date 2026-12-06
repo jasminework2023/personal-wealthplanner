@@ -85,9 +85,13 @@ html.dark .wpm-hero { box-shadow: none !important; }
 .wpm-seg button { min-height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--wpm-mut) !important; background: transparent !important; }
 .wpm-seg button.is-on { background: var(--wpm-card) !important; color: var(--wpm-ink) !important; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .wpm-bar { height: 8px; overflow: hidden; border-radius: 99px; background: var(--wpm-soft) !important; }
-.wpm-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--wpm-acc) !important; }
-.wpm-bar-ink > i { background: var(--wpm-ink) !important; }
+.wpm-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--wpm-acc); }
+.wpm-bar-ink > i { background: var(--wpm-ink); }
 .wpm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--wpm-line2); }
 .wpm-row:last-child { border-bottom: 0; }
 .wpm-icon-btn { display: flex; width: 36px; height: 36px; flex: none; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--wpm-line) !important; background: var(--wpm-card) !important; color: var(--wpm-ink2) !important; }
 .wpm-icon-btn svg { color: currentColor !important; }
+.wpm-today { background: var(--wpm-btn) !important; color: var(--wpm-btnt) !important; }
+.wpm-hero-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.08); }
+.wpm-hero-seg button { min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.6) !important; background: transparent !important; }
+.wpm-hero-seg button.is-on { background: rgba(255,255,255,.92) !important; color: #16181B !important; }
