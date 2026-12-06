@@ -1,0 +1,93 @@
+/* ============================================================
+   MOCKUP APPLE (Des 2026) — design layer
+   Mengikuti mockup-wealthplanner.html. Semua kelas diawali "wpm-"
+   supaya tidak bertabrakan dengan override global di index.css
+   (html.dark .bg-white, [class*="text-charcoal/"], dll.). Warna
+   ditulis eksplisit per tema + !important bila perlu.
+   Hanya tampilan: tidak ada logika atau data di file ini.
+   ============================================================ */
+:root {
+  --wpm-bg: #F4F5F7; --wpm-side: #F7F7F5; --wpm-ink: #111827; --wpm-ink2: #374151;
+  --wpm-mut: #5B6270; --wpm-line: #E5E7EB; --wpm-line2: #EEEFF1; --wpm-soft: #EEF0F2;
+  --wpm-dash: #C9CDD3; --wpm-mint: #E7F6EF; --wpm-mintink: #0B3B28; --wpm-mintmut: #24513F;
+  --wpm-acct: #047853; --wpm-up: #007A4A; --wpm-down: #D6334F; --wpm-acc: #0E9F6E;
+  --wpm-warn: #9A3412; --wpm-warnbg: #FFF1E6; --wpm-card: #FFFFFF; --wpm-btn: #123524;
+  --wpm-btnt: #FFFFFF; --wpm-navbg: rgba(255,255,255,.88); --wpm-acctint: rgba(14,159,110,.12);
+  --wpm-shadow: 0 1px 2px rgba(15,42,32,.05), 0 8px 24px -12px rgba(15,42,32,.12);
+  --wpm-hero: linear-gradient(150deg,#2D3035,#16181B); --wpm-heroline: transparent;
+}
+html.dark {
+  --wpm-bg: #0B0C0D; --wpm-side: #101112; --wpm-ink: #E4E6E9; --wpm-ink2: #C4C8CD;
+  --wpm-mut: #8D9298; --wpm-line: #2B2D30; --wpm-line2: #232527; --wpm-soft: #1B1C1E;
+  --wpm-dash: #3A3D41; --wpm-mint: #13241C; --wpm-mintink: #D4F5E5; --wpm-mintmut: #9FCDB8;
+  --wpm-acct: #6EE7A8; --wpm-up: #6EE7A8; --wpm-down: #F27A8E; --wpm-acc: #3FCF95;
+  --wpm-warn: #FDBA74; --wpm-warnbg: #2A1E14; --wpm-card: #141516; --wpm-btn: #E4E6E9;
+  --wpm-btnt: #0B0C0D; --wpm-navbg: rgba(20,21,22,.88); --wpm-acctint: rgba(63,207,149,.14);
+  --wpm-shadow: 0 0 0 1px #232527;
+  --wpm-hero: linear-gradient(150deg,#1F2124,#141516); --wpm-heroline: #2B2D30;
+}
+
+/* ---------- Sidebar (desktop + laci mobile) ---------- */
+.wpm-side { background: var(--wpm-side) !important; border-right: 1px solid var(--wpm-line) !important; color: var(--wpm-ink2); }
+.wpm-side .wpm-brand { color: var(--wpm-ink) !important; }
+.wpm-nav-link { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--wpm-ink2) !important; background: transparent !important; border: 0 !important; transition: background .15s; }
+.wpm-nav-link svg { color: currentColor !important; flex: none; }
+.wpm-nav-link:hover { background: var(--wpm-soft) !important; }
+.wpm-nav-link.is-active { background: var(--wpm-acctint) !important; color: var(--wpm-acct) !important; font-weight: 600; }
+.wpm-side-sep { height: 1px; margin: 12px 12px; background: var(--wpm-line); }
+
+/* ---------- Bottom tab bar (mobile) ---------- */
+.wpm-tabbar { background: var(--wpm-navbg) !important; border-top: 1px solid var(--wpm-line) !important; backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+.wpm-tab { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; justify-content: center; font-size: 11px; font-weight: 500; color: var(--wpm-mut) !important; background: transparent !important; }
+.wpm-tab svg { color: currentColor !important; }
+.wpm-tab.is-active { color: var(--wpm-acct) !important; font-weight: 600; }
+.wpm-fab { display: flex; width: 56px; height: 56px; margin-top: -22px; align-items: center; justify-content: center; border-radius: 999px; background: var(--wpm-btn) !important; color: var(--wpm-btnt) !important; box-shadow: 0 8px 20px -6px rgba(18,53,36,.55); }
+.wpm-fab svg { color: currentColor !important; }
+@media (min-width: 1024px) { .wpm-tabbar { display: none !important; } }
+
+/* ---------- Dasar halaman ---------- */
+.wpm-page { color: var(--wpm-ink); font-family: "Inter", system-ui, sans-serif; letter-spacing: -0.01em; }
+.wpm-h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; color: var(--wpm-ink) !important; }
+@media (max-width: 1023px) { .wpm-h1 { font-size: 28px; } }
+.wpm-sub { margin-top: 6px; font-size: 15px; color: var(--wpm-mut) !important; }
+.wpm-eyebrow { font-size: 13px; color: var(--wpm-mut) !important; }
+.wpm-card { background: var(--wpm-card) !important; border: 1px solid var(--wpm-line2) !important; border-radius: 22px; box-shadow: var(--wpm-shadow) !important; color: var(--wpm-ink) !important; }
+html.dark .wpm-card { border-color: var(--wpm-line2) !important; }
+.wpm-card-dash { background: transparent !important; border: 1.5px dashed var(--wpm-dash) !important; border-radius: 22px; color: var(--wpm-ink2) !important; }
+.wpm-hero { background: var(--wpm-hero) !important; border: 1px solid var(--wpm-heroline) !important; border-radius: 26px; color: #FFFFFF !important; box-shadow: 0 18px 40px -18px rgba(17,24,39,.55); }
+html.dark .wpm-hero { box-shadow: none !important; }
+.wpm-hero * { border-color: rgba(255,255,255,.10); }
+.wpm-hero-panel { background: rgba(255,255,255,.07) !important; border-radius: 16px; }
+.wpm-title { font-size: 16px; font-weight: 600; color: var(--wpm-ink) !important; }
+.wpm-section { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--wpm-ink) !important; }
+.wpm-ink { color: var(--wpm-ink) !important; }
+.wpm-ink2 { color: var(--wpm-ink2) !important; }
+.wpm-mut { color: var(--wpm-mut) !important; }
+.wpm-acct { color: var(--wpm-acct) !important; }
+.wpm-up { color: var(--wpm-up) !important; }
+.wpm-down { color: var(--wpm-down) !important; }
+.wpm-warn { color: var(--wpm-warn) !important; background: var(--wpm-warnbg) !important; }
+.wpm-num { font-variant-numeric: tabular-nums; }
+.wpm-line { border-color: var(--wpm-line2) !important; }
+.wpm-soft { background: var(--wpm-soft) !important; }
+.wpm-mint { background: var(--wpm-mint) !important; color: var(--wpm-mintink) !important; }
+.wpm-mint .wpm-mintmut { color: var(--wpm-mintmut) !important; }
+.wpm-icon-tile { display: flex; width: 40px; height: 40px; flex: none; align-items: center; justify-content: center; border-radius: 12px; background: var(--wpm-mint) !important; color: var(--wpm-acct) !important; }
+.wpm-icon-tile svg { color: currentColor !important; }
+.wpm-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--wpm-mint) !important; color: var(--wpm-acct) !important; }
+.wpm-chip-soft { background: var(--wpm-soft) !important; color: var(--wpm-mut) !important; }
+.wpm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--wpm-btn) !important; color: var(--wpm-btnt) !important; border: 0 !important; }
+.wpm-btn svg { color: currentColor !important; }
+.wpm-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--wpm-card) !important; color: var(--wpm-ink) !important; border: 1px solid var(--wpm-line) !important; }
+.wpm-btn-ghost svg { color: currentColor !important; }
+.wpm-link { font-size: 13px; font-weight: 600; color: var(--wpm-acct) !important; background: transparent !important; }
+.wpm-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--wpm-soft) !important; }
+.wpm-seg button { min-height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--wpm-mut) !important; background: transparent !important; }
+.wpm-seg button.is-on { background: var(--wpm-card) !important; color: var(--wpm-ink) !important; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.wpm-bar { height: 8px; overflow: hidden; border-radius: 99px; background: var(--wpm-soft) !important; }
+.wpm-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--wpm-acc) !important; }
+.wpm-bar-ink > i { background: var(--wpm-ink) !important; }
+.wpm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--wpm-line2); }
+.wpm-row:last-child { border-bottom: 0; }
+.wpm-icon-btn { display: flex; width: 36px; height: 36px; flex: none; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--wpm-line) !important; background: var(--wpm-card) !important; color: var(--wpm-ink2) !important; }
+.wpm-icon-btn svg { color: currentColor !important; }

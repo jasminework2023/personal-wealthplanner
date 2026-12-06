@@ -7,7 +7,7 @@ import { GuidedTour } from "./GuidedTour";
 import { Topbar } from "./Topbar";
 import { DateHeader } from "./DateHeader";
 import { ThemeToggle } from "./ThemeToggle";
-import { Home, BarChart3, Target, UserRound, Plus, Sparkles, X, HelpCircle, CircleCheck } from "lucide-react";
+import { Home, Wallet, Calculator, Flag, Plus, Sparkles, X, HelpCircle, CircleCheck } from "lucide-react";
 
 const titles: Record<string, string> = { "/wallets": "Wallet",
   "/assets": "Assets",
@@ -37,10 +37,22 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const titleId: Record<string, string> = { "/wallets": "Dompet", "/assets": "Aset", "/": "Home", "/finance": "Net Worth Report", "/transactions": "Komunitas", "/transaction": "Transaksi", "/budgeting": "Anggaran Bulanan", "/calculator": "Kalkulator Keuangan", "/protection": "Proteksi Finansial", "/settings": "Profil & Pengaturan", "/goals": "Target", "/ai-assistant": "Asisten AI", "/guidance": "Panduan", "/checkup": "Checkup", "/calendar": "Kalender Keuangan" };
+  // Tab bar mobile: 4 tab + tombol catat di tengah (mengikuti mockup).
+  const tabs = [
+    { to: "/", label: navLabels.home, Icon: Home },
+    { to: "/wallets", label: "Wallet", Icon: Wallet },
+    { to: "/calculator", label: language === "id" ? "Kalkulator" : "Calculator", Icon: Calculator },
+    { to: "/goals", label: navLabels.goals, Icon: Flag },
+  ];
+  const renderTab = ({ to, label, Icon }: { to: string; label: string; Icon: any }) => {
+    const active = to === "/" ? location.pathname === "/" : location.pathname.startsWith(to);
+    return <button key={to} onClick={() => navigate(to)} aria-current={active ? "page" : undefined} className={`wpm-tab ${active ? "is-active" : ""}`}><Icon size={22} strokeWidth={active ? 2.1 : 1.8}/><span>{label}</span></button>;
+  };
+  useEffect(() => { const open = () => setMobileOpen(true); window.addEventListener("wealthplanner:open-menu", open); return () => window.removeEventListener("wealthplanner:open-menu", open); }, []);
   const title = language === "en" ? (location.pathname.startsWith("/calculator/") ? "Financial Calculator" : (titles[location.pathname] ?? "Wealthplanner")) : (location.pathname.startsWith("/calculator/") ? "Kalkulator Keuangan" : (titleId[location.pathname] ?? "Wealthplanner"));
 
   return (
-    <div className="min-h-screen flex bg-cream">
+    <div className="min-h-screen flex bg-cream wpm-shell">
       <DesktopSidebar />
       <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} />
       <div className="flex-1 min-w-0">
@@ -55,29 +67,11 @@ export function AppShell() {
           <Outlet />
         </main>
         <GuidedTour />
-        <nav data-tour="mobile-bottom-nav" aria-label={language === "id" ? "Navigasi utama" : "Main navigation"} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[env(safe-area-inset-bottom)] lg:hidden">
-          <div className="wp-nav pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center px-2">
-            {([
-              { to: "/", label: navLabels.home, Icon: Home },
-              { to: "/finance", label: language === "id" ? "Laporan" : "Report", Icon: BarChart3 },
-            ] as const).map(({ to, label, Icon }) => {
-              const active = location.pathname === to;
-              return <button key={to} onClick={() => navigate(to)} aria-current={active ? "page" : undefined} className={`wp-nav-item flex flex-col items-center gap-0.5 py-0.5 ${active ? "wp-nav-item-active" : ""}`}>
-                <span className={`wp-nav-icon flex h-8 w-12 items-center justify-center rounded-full transition-colors ${active ? "text-accent-text" : "text-muted"}`}><Icon size={19} strokeWidth={active ? 2.4 : 2}/></span>
-                <span className={`text-[10px] font-semibold ${active ? "text-accent-text" : "text-muted"}`}>{label}</span>
-              </button>;
-            })}
-            <button data-tour="home-fab" onClick={() => setQuickAddOpen(true)} aria-label={language === "id" ? "Tambah transaksi" : "Add transaction"} className="wp-nav-fab relative mx-auto flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#374151] text-white shadow-pop ring-[5px] ring-[rgb(var(--c-cream))]"><Plus size={28} strokeWidth={2.6}/></button>
-            {([
-              { to: "/goals", label: navLabels.goals, Icon: Target, tour: false },
-              { to: "/settings", label: language === "id" ? "Profil" : "Profile", Icon: UserRound, tour: true },
-            ] as const).map(({ to, label, Icon, tour }) => {
-              const active = location.pathname === to;
-              return <button key={to} data-tour={tour ? "mobile-bottom-profile" : undefined} onClick={() => navigate(to)} aria-current={active ? "page" : undefined} className="wp-nav-item flex flex-col items-center gap-0.5 py-0.5">
-                <span className={`wp-nav-icon flex h-8 w-12 items-center justify-center rounded-full transition-colors ${active ? "text-accent-text" : "text-muted"}`}><Icon size={19} strokeWidth={active ? 2.4 : 2}/></span>
-                <span className={`text-[10px] font-semibold ${active ? "text-accent-text" : "text-muted"}`}>{label}</span>
-              </button>;
-            })}
+        <nav data-tour="mobile-bottom-nav" aria-label={language === "id" ? "Navigasi utama" : "Main navigation"} className="wpm-tabbar fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] lg:hidden">
+          <div className="mx-auto grid max-w-md grid-cols-5 items-start px-2 pt-1.5 pb-1">
+            {tabs.slice(0, 2).map(renderTab)}
+            <div className="flex justify-center"><button data-tour="home-fab" onClick={() => setQuickAddOpen(true)} aria-label={language === "id" ? "Catat transaksi" : "Add transaction"} className="wpm-fab"><Plus size={26} strokeWidth={2.4}/></button></div>
+            {tabs.slice(2).map(renderTab)}
           </div>
         </nav>
         {quickAddOpen && <div className="fixed inset-0 z-[60] flex items-end justify-center p-3 sm:items-center">
