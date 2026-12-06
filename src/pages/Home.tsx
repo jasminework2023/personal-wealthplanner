@@ -337,15 +337,15 @@ export function Home() {
 
       <section data-tour="main-menu" className="order-2 md:order-none mt-1 mb-1">
         <div className="mb-2 flex items-center">
-          <button data-tour="main-menu-heading" type="button" onClick={() => setMenuExpanded((value) => !value)} aria-expanded={menuExpanded} className="flex items-center gap-1.5 rounded-full px-0.5 py-0 text-[16px] font-bold tracking-[-0.02em] text-[#17191C] dark:text-[#F5F5F5]">
+          <button data-tour="main-menu-heading" type="button" onClick={() => setMenuExpanded((value) => !value)} aria-expanded={menuExpanded} aria-label={menuExpanded ? (id ? "Tutup menu lainnya" : "Hide more menus") : (id ? "Tampilkan semua menu" : "Show all menus")} className="flex items-center gap-1.5 rounded-full px-0.5 py-0 text-[16px] font-bold tracking-[-0.02em] text-[#17191C] dark:text-[#F5F5F5]">
             <span>{id ? "Menu Utama" : "Main Menu"}</span>
-            <ChevronRight size={17} className={menuExpanded ? "-rotate-90" : "rotate-90"} />
+            <ChevronRight size={17} className={`transition-transform ${menuExpanded ? "-rotate-90" : "rotate-90"}`} />
           </button>
         </div>
         <div className="grid grid-cols-4 gap-x-1 gap-y-3 rounded-[22px] border border-[#E5E7EB] bg-white px-3 pt-2.5 pb-3 shadow-[0_8px_24px_rgba(17,24,39,.06)]">
           {menus.map(({ label, icon: Icon, to }, index) => (
             <button key={label} type="button" onClick={() => to && navigate(to)}
-              className={`relative flex min-h-[68px] flex-col items-center justify-center gap-2 rounded-xl bg-transparent px-1 py-1.5 text-center transition ${index >= 4 && !menuExpanded ? "hidden md:flex" : ""} hover:bg-[#F8F9FA]`}>
+              className={`relative flex min-h-[68px] flex-col items-center justify-center gap-2 rounded-xl bg-transparent px-1 py-1.5 text-center transition ${index >= 4 && !menuExpanded ? "hidden" : ""} hover:bg-[#F8F9FA]`}>
               <Icon size={21} strokeWidth={1.9} className="text-[#111827]" />
               <span className="text-[11px] font-medium leading-tight text-[#111827]">{label}</span>
             </button>
@@ -358,39 +358,48 @@ export function Home() {
       <div className="order-3 md:order-none"><HomeMonthlyCalendar transactions={allTxs} userId={userId} /></div>
       
 
-      <div className="order-4 md:order-none grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div className="order-6 md:order-none"><Card>
-        <div className="mb-2 flex items-center justify-between"><h2 className="section-title">{id ? "Transaksi Terbaru" : "Recent Transactions"}</h2><button onClick={() => navigate("/transaction")} className="inline-flex items-center gap-0.5 rounded-full bg-forest-50 px-3 py-1.5 text-[12px] font-semibold text-forest-700">{id ? "Semua transaksi" : "All transactions"} <ChevronRight size={14}/></button></div>
+      <div className="home-tx-goals order-4 md:order-none grid grid-cols-1 items-stretch gap-3 lg:grid-cols-2">
+        <div className="order-6 flex min-w-0 md:order-none"><Card className="home-equal-card flex w-full flex-col">
+        <div className="mb-2 flex min-h-8 items-center justify-between"><h2 className="section-title">{id ? "Transaksi Terbaru" : "Recent Transactions"}</h2><button onClick={() => navigate("/transaction")} className="inline-flex items-center gap-0.5 rounded-full bg-forest-50 px-3 py-1.5 text-[12px] font-semibold text-forest-700">{id ? "Semua transaksi" : "All transactions"} <ChevronRight size={14}/></button></div>
         {recent.length ? <div className="flex flex-col divide-y divide-charcoal/8">{recent.map((t, i) => <div key={t.sheetRow ?? `${t.date}-${t.description}-${i}`} className="flex items-center justify-between gap-3 py-3"><div className="flex min-w-0 items-center gap-3"><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${t.type === "Income" ? "bg-[#EEF0F2] text-[#15803D]" : t.type === "Expense" ? "bg-[#EEF0F2] text-[#15803D]" : "bg-[#EEF0F2] text-[#15803D]"}`}>{t.type === "Income" ? <ArrowDownLeft size={19}/> : t.type === "Expense" ? <ArrowUpRight size={19}/> : <PiggyBank size={19}/>}</span><div className="min-w-0"><p className="truncate text-[13.5px] font-semibold text-forest-900">{t.description}</p><p className="mt-0.5 truncate text-[11.5px] text-charcoal/50">{t.category} · {t.date}</p></div></div><p className={`num shrink-0 text-[13.5px] font-semibold ${t.type === "Expense" ? "text-rose-600" : "text-forest-700"}`}>{t.type === "Expense" ? "−" : "+"}{formatRupiah(t.amount)}</p></div>)}</div> : <p className="py-8 text-center text-[12px] text-charcoal/45">{id ? "Belum ada transaksi. Tekan tombol + untuk mulai mencatat." : "No transactions yet. Press + to start recording."}</p>}
       </Card></div>
 
       
-        <Card className="order-8 md:order-none rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-none dark:border-[#24272F] dark:bg-[#14161B]">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#111827] dark:text-[#F3F4F6]">Goals</h2>
-          <div className="flex items-center gap-2">
-            <button onClick={() => navigate("/goals")} className="min-h-8 rounded-full bg-transparent px-0.5 text-[12px] font-semibold text-[#6B7280] dark:text-[#9CA3AF]">Lihat semua</button>
-            <button onClick={() => navigate("/goals")} aria-label="Tambah goal" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] dark:border-[#24272F] dark:bg-[#14161B] dark:text-[#F3F4F6]"><Plus size={16}/></button>
+        <div className="order-8 flex min-w-0 md:order-none"><Card className="home-equal-card home-goals-card flex w-full flex-col">
+        <div className="mb-3 flex min-h-8 items-center justify-between gap-2">
+          <h2 className="section-title">Goals</h2>
+          <div className="flex items-center gap-2.5">
+            <button onClick={() => navigate("/goals")} className="min-h-8 rounded-full bg-transparent px-0.5 text-[12px] font-medium text-[#6B7280] dark:text-[#9CA3AF]">{id ? "Lihat semua" : "View all"}</button>
+            <button onClick={() => navigate("/calculator")} aria-label={id ? "Tambah goal" : "Add goal"} className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] shadow-[0_1px_2px_rgba(0,0,0,.05)] dark:border-[#24272F] dark:bg-[#14161B] dark:text-[#F3F4F6]"><Plus size={15}/></button>
           </div>
         </div>
-        {plans.length ? <div className="grid gap-3 sm:grid-cols-2">{plans.slice(0, 2).map((plan) => {
+        {plans.length ? <div className="flex flex-1 flex-col gap-3">{(() => {
           let goalSettings: { names?: Record<string, string>; allocations?: Record<string, Record<string, number>> } = {};
           try { goalSettings = JSON.parse(localStorage.getItem("wealthplanner_goal_asset_allocations_v1") || "{}"); } catch { goalSettings = {}; }
-          const target = plan.targetAmount ?? plan.obligationAmount ?? plan.homePrice ?? plan.loanAmount ?? 0;
-          const allocated = Object.values(goalSettings.allocations?.[plan.id] || {}).reduce((sum, value) => sum + Number(value || 0), 0);
-          const progress = target > 0 ? Math.min(100, Math.max(0, allocated / target * 100)) : 0;
-          const goalName = goalSettings.names?.[plan.id] || plan.name;
-          return <button key={plan.id} onClick={() => navigate("/goals")} className="rounded-[14px] border border-[#E5E7EB] bg-white p-3 text-left shadow-[0_2px_10px_rgba(17,24,39,.04)] transition hover:shadow-sm dark:border-[#24272F] dark:bg-[#14161B]">
-            <div className="flex items-center gap-3">
-              <div className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full" style={{ background: "conic-gradient(rgb(var(--wp-accent)) " + progress + "%, rgb(var(--wp-card-elevated)) " + progress + "%)" }}>
-                <div className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-white dark:bg-[#13271D]"><span className="text-[15px] font-bold tabular-nums text-[#0B6B47] dark:text-[#9DB8A8]">{Math.round(progress)}%</span></div>
+          return plans.slice(0, 3).map((plan) => {
+            const target = plan.targetAmount ?? plan.obligationAmount ?? plan.homePrice ?? plan.loanAmount ?? 0;
+            const allocated = Object.values(goalSettings.allocations?.[plan.id] || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+            const progress = target > 0 ? Math.min(100, Math.max(0, allocated / target * 100)) : 0;
+            const goalName = goalSettings.names?.[plan.id] || plan.name;
+            const remaining = Math.max(0, target - allocated);
+            const targetYear = plan.targetYear || (plan.timeframe ? new Date(plan.createdAt || Date.now()).getFullYear() + Number(plan.timeframe) : 0);
+            return <button key={plan.id} type="button" onClick={() => navigate("/goals")} className="home-goal-item w-full rounded-[16px] border border-[#E5E7EB] bg-white p-3.5 text-left transition hover:bg-[#F8F9FA] dark:border-[#24272F] dark:bg-[#14161B]">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-[13.5px] font-semibold text-[#111827] dark:text-[#F3F4F6]">{goalName}</p>
+                  <p className="mt-0.5 truncate text-[11.5px] [font-variant-numeric:tabular-nums] text-[#6B7280] dark:text-[#9CA3AF]">{formatRupiah(allocated)} {id ? "dari" : "of"} {formatRupiah(target)}</p>
+                </div>
+                <span className="shrink-0 text-[13px] font-bold [font-variant-numeric:tabular-nums] text-[#047853] dark:text-[#6EE7A8]">{Math.round(progress)}%</span>
               </div>
-              <div className="min-w-0 flex-1"><p className="text-[13px] font-semibold text-[#111827] dark:text-[#F3F4F6]">{goalName}</p><p className="mt-1 text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">{id ? "Terkumpul" : "Collected"}</p><p className="text-[12px] font-semibold text-[#0B6B47] dark:text-[#9DB8A8]">{formatRupiah(allocated)} <span className="font-normal text-[#6B7280] dark:text-[#9CA3AF]">{id ? "dari" : "of"} {formatRupiah(target)}</span></p></div>
-            </div>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#DDE1E6] dark:bg-[#24272F]"><div className="h-full rounded-full bg-gradient-to-r from-[#4ADE9F] to-[#0E9F6E] transition-all" style={{ width: progress + "%" }}/></div>
-          </button>;
-        })}</div> : <div className="rounded-[14px] border border-dashed border-[#E5E7EB] bg-white px-3 py-5 text-center dark:border-[#24272F] dark:bg-[#14161B]"><span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ECEEF2] text-[#6B7280]"><Target size={21}/></span><p className="mt-2 text-[13px] font-semibold text-[#111827] dark:text-[#F3F4F6]">Belum ada goals</p><p className="mt-1 text-[12px] text-[#6B7280] dark:text-[#9CA3AF]">Mulai dari kalkulator, lalu simpan hasil perencanaanmu.</p><button onClick={() => navigate("/calculator")} className="mt-4 rounded-full bg-[#123524] px-5 py-2.5 text-[12.5px] font-semibold text-white">Buka Calculator</button></div>}
-      </Card>
+              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#EEF0F2] dark:bg-[#24272F]"><div className="h-full rounded-full bg-gradient-to-r from-[#4ADE9F] to-[#0E9F6E] transition-all" style={{ width: progress + "%" }}/></div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
+                <span>{targetYear ? `Target ${targetYear}` : (id ? "Target belum diatur" : "No target date")}</span>
+                <span className="[font-variant-numeric:tabular-nums]">{id ? "Sisa" : "Left"} {formatRupiah(remaining)}</span>
+              </div>
+            </button>;
+          });
+        })()}</div> : <div className="flex flex-1 flex-col items-center justify-center rounded-[16px] border border-dashed border-[#E5E7EB] bg-white px-3 py-6 text-center dark:border-[#24272F] dark:bg-[#14161B]"><span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ECEEF2] text-[#6B7280]"><Target size={21}/></span><p className="mt-2 text-[13px] font-semibold text-[#111827] dark:text-[#F3F4F6]">{id ? "Belum ada goals" : "No goals yet"}</p><p className="mt-1 text-[12px] text-[#6B7280] dark:text-[#9CA3AF]">{id ? "Mulai dari kalkulator, lalu simpan hasil perencanaanmu." : "Start from the calculator, then save your plan."}</p><button onClick={() => navigate("/calculator")} className="mt-4 rounded-full bg-[#123524] px-5 py-2.5 text-[12.5px] font-semibold text-white">{id ? "Buka Calculator" : "Open Calculator"}</button></div>}
+      </Card></div>
 
       
       </div>

@@ -197,16 +197,16 @@ const CURRENT_MONTH_NAME = new Date().toLocaleString("en-US", { month: "long" })
 // Dedupe request ke API: banyak komponen memanggil useFinanceData() sekaligus.
 // Tanpa ini, tiap komponen menembak /api/dashboard & /api/setup sendiri-sendiri
 // dan kuota baca Google Sheets (per menit) cepat habis.
-const sharedRequests = new Map<string, { p: Promise<{ ok: boolean; data: any }>; t: number }>();
-function sharedFetch(url: string, ttlMs: number, force = false): Promise<{ ok: boolean; data: any }> {
+const sharedRequests = new Map<string, { p: Promise<{ ok: boolean; status?: number; data: any }>; t: number }>();
+function sharedFetch(url: string, ttlMs: number, force = false): Promise<{ ok: boolean; status?: number; data: any }> {
   const now = Date.now();
   const hit = sharedRequests.get(url);
   // Coalesce simultaneous forced refreshes from every mounted useFinanceData()
   // instance. A force refresh is shared while in flight, then cached briefly.
   if (hit && (hit.t === -1 || (!force && now - hit.t < ttlMs))) return hit.p;
-  const entry = { p: Promise.resolve({ ok: false, data: {} as any }), t: force ? -1 : now };
+  const entry: { p: Promise<{ ok: boolean; status?: number; data: any }>; t: number } = { p: Promise.resolve({ ok: false, data: {} as any }), t: force ? -1 : now };
   entry.p = fetch(url)
-    .then(async (r) => ({ ok: r.ok, data: await r.json().catch(() => ({})) }))
+    .then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }))
     .then((result) => {
       if (sharedRequests.get(url) === entry) entry.t = Date.now();
       return result;
@@ -244,6 +244,8 @@ export function useFinanceData(monthOverride?: string, includeAllMonths = false,
 
   useEffect(() => {
     let cancelled = false;
+    // Token whose data is currently shown by this hook instance.
+    let loadedToken: string | null = null;
 
     const loadData = (force = false) => {
       captureTokenFromUrl();
@@ -283,14 +285,25 @@ export function useFinanceData(monthOverride?: string, includeAllMonths = false,
           const { ok, data } = dashboard;
           if (cancelled) return;
           if (!ok) {
+            // A temporary failure (e.g. Google Sheets quota on a background
+            // refresh) must not blank data that was already loaded for this
+            // same token: customers read that as "my data disappeared".
+            // Auth failures (401/403/404) still clear everything.
+            const authFailure = dashboard.status === 401 || dashboard.status === 403 || dashboard.status === 404;
+            if (!authFailure && loadedToken === token) {
+              setState((s) => s.isRealData ? { ...s, loading: false, error: data.error || "Gagal memuat data" } : { ...s, loading: false, error: data.error || "Gagal memuat data", isRealData: false, userId: null, assets: emptyAssetData(), transactions: [], budgetByCategory: {} });
+              return;
+            }
             // Do not fall back to token-scoped/stale financial cache. A failed
             // request must never render another account or old mock data.
+            loadedToken = null;
             setState((s) => ({
               ...s, loading: false, error: data.error || "Gagal memuat data",
               isRealData: false, userId: null, assets: emptyAssetData(),
               transactions: [], budgetByCategory: {},
             }));
           } else {
+            loadedToken = token;
             const cacheKey = data?.user_id ? `wealthplanner_finance_cache_user_${data.user_id}` : "";
             try { if (cacheKey) localStorage.setItem(cacheKey, JSON.stringify({ dashboard: data, setup: setup.ok ? setup.data : null, savedAt: Date.now() })); } catch {}
             setState((s) => ({
