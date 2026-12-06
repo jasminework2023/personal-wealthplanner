@@ -1977,6 +1977,21 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
   );
 }
 
+// Pertanyaan per kalkulator untuk tampilan hub (mockup). Hanya teks; mesin kalkulator tidak berubah.
+const HUB_QUESTIONS = {
+  rumah: { id: "Berapa cicilan rumah yang aman?", en: "How much home installment is safe?" },
+  edu: { id: "Berapa dana pendidikan anak?", en: "How much do you need for education?" },
+  pension: { id: "Berapa dana pensiunmu nanti?", en: "How much will you need to retire?" },
+  warisan: { id: "Bagaimana warisan dibagi?", en: "How is an inheritance divided?" },
+  haji: { id: "Berapa biaya Haji?", en: "How much does Hajj cost?" },
+  zakat: { id: "Berapa zakat & wakafmu?", en: "How much zakat & waqf?" },
+  invest: { id: "Investasimu jadi berapa nanti?", en: "How much will your investment grow?" },
+  insurance: { id: "Berapa uang pertanggungan yang kamu butuh?", en: "How much coverage do you need?" },
+  "debt-payoff": { id: "Kapan utangmu lunas?", en: "When will your debt be paid off?" },
+};
+const HUB_ORDER = ["rumah", "edu", "pension", "warisan", "haji", "zakat", "invest", "insurance", "debt-payoff"];
+const PLAN_TYPE_LABEL = { cashflow: "Cashflow", home: "Rumah", education: "Dana Pendidikan", retirement: "Dana Pensiun", hajj: "Haji", investment: "Investasi", income_protection: "Asuransi", inheritance: "Warisan" };
+
 export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }) {
   const [language, setLanguage] = React.useState(getAppLanguage());
   React.useEffect(() => {
@@ -1986,48 +2001,63 @@ export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }
   }, []);
 
   const isId = language === "id";
-  const copy = isId
-    ? { label: "FINANCIAL CALCULATOR", title: "Kalkulator Finansial", subtitle: "Pilih simulasi yang kamu butuhkan. Hasilnya bisa disimpan jadi rencana." }
-    : { label: "FINANCIAL CALCULATOR", title: "Financial Calculator", subtitle: "Pick the simulation you need. Results can be saved as a plan." };
+  const allItems = HUB_SECTIONS.flatMap((section) => section.items);
+  const items = HUB_ORDER.map((key) => allItems.find((item) => item.id === key)).filter(Boolean);
+  const plans = loadFinancialPlans().slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const fmt = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 
   return (
-    <div data-tour="calculator-header" className="wp-calculator wp-calculator-hub" style={{ width: "100%", maxWidth: 1000, margin: "0 auto", display: "grid", gap: 18, boxSizing: "border-box", paddingBottom: 16 }}>
-      <style>{`
-        .wp-calculator-hub button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
-        .wp-calculator-hub .hub-calculator-row:focus-visible { outline: 3px solid rgb(var(--c-accent-text)); outline-offset: -3px; position: relative; z-index: 1; }
-        .wp-calculator-hub .hub-calculator-row:hover { background: rgb(var(--c-cream)) !important; }
-        .wp-calculator-hub .hub-calculator-row:active { opacity: .82; }
-        .wp-calculator-hub .hub-section-list { display: grid; grid-template-columns: 1fr; }
-        @media (min-width: 900px) {
-          .wp-calculator-hub { max-width: 100% !important; }
-          .wp-calculator-hub .hub-section-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
-          .wp-calculator-hub .hub-calculator-row { min-height: 58px !important; padding: 7px 0 !important; }
-        }
-        @media (prefers-reduced-motion: reduce) { .wp-calculator-hub .hub-calculator-row { transition: none !important; } }
-      `}</style>
+    <div data-tour="calculator-header" className="wp-calculator-hub wpm-page mx-auto flex w-full max-w-[1120px] flex-col gap-5 pb-4 lg:gap-6">
+      <header className="hidden lg:block">
+        <h1 className="wpm-h1">{isId ? "Kalkulator" : "Calculator"}</h1>
+        <p className="wpm-sub">{isId ? "Hitung dulu, baru putuskan. Hasilnya bisa disimpan jadi rencana." : "Calculate first, then decide. Results can be saved as a plan."}</p>
+      </header>
 
-      {HUB_SECTIONS.map((section) => (
-        <section key={section.key} data-tour={section.key === HUB_SECTIONS[0]?.key ? "calculator-list" : undefined} style={{ minWidth: 0 }}>
-          <h2 style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".09em", color: "rgb(var(--c-muted))", margin: "0 0 9px" }}>{section.title[isId ? "id" : "en"]}</h2>
-          <div className="hub-section-list" style={{ background: "rgb(var(--c-surface))", border: "1px solid rgb(var(--c-border))", borderRadius: 20, padding: "4px 15px", overflow: "hidden", boxSizing: "border-box" }}>
-            {section.items.map((item, index) => {
-              const Icon = item.icon;
-              const itemCopy = item.text[isId ? "id" : "en"];
-              const isLast = index === section.items.length - 1;
-              return (
-                <button key={item.id} type="button" data-tour={section.key === HUB_SECTIONS[0]?.key && index === 0 ? "calculator-first-item" : undefined} className="hub-calculator-row" onClick={() => onOpen(item.id)} aria-label={`${itemCopy.title}: ${itemCopy.desc}`} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minWidth: 0, minHeight: 64, padding: "9px 0", textAlign: "left", border: 0, borderBottom: isLast ? "none" : "1px solid rgb(var(--c-border))", borderRadius: 0, background: "transparent", color: "rgb(var(--c-charcoal))", cursor: "pointer", transition: "background .15s ease, opacity .15s ease" }}>
-                  <span aria-hidden="true" style={{ display: "flex", alignItems: "center", justifyContent: "center", flex: "0 0 40px", width: 40, height: 40, borderRadius: 12, background: "rgb(var(--c-forest-50))", color: "rgb(var(--c-accent-text))" }}><Icon size={21} strokeWidth={1.9} /></span>
-                  <span style={{ display: "flex", flexDirection: "column", justifyContent: "center", flex: "1 1 auto", minWidth: 0, gap: 2 }}>
-                    <span style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.25, color: "rgb(var(--c-charcoal))", overflowWrap: "anywhere" }}>{itemCopy.title}</span>
-                    <span style={{ fontSize: 11.5, fontWeight: 400, lineHeight: 1.35, color: "rgb(var(--c-muted))", overflowWrap: "anywhere" }}>{itemCopy.desc}</span>
-                  </span>
-                  <ChevronRight aria-hidden="true" size={19} strokeWidth={1.8} style={{ flex: "0 0 19px", color: "rgb(var(--c-muted))" }} />
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      <section className="wpm-hero flex items-center justify-between gap-6 p-6 lg:p-9">
+        <div className="min-w-0">
+          <p className="text-[13px] font-semibold text-[#3FCF95]">Financial Check-Up</p>
+          <h2 className="mt-2 text-[26px] font-bold leading-tight tracking-[-0.03em] text-white lg:text-[38px]">{isId ? "Seberapa sehat keuanganmu?" : "How healthy are your finances?"}</h2>
+          <p className="mt-3 max-w-[520px] text-[14px] leading-relaxed text-white/70 lg:text-[15px]">{isId ? "Cek cashflow, utang, dana darurat, dan likuiditas dalam satu kali jalan." : "Check cash flow, debt, emergency fund, and liquidity in one go."}</p>
+          <button type="button" onClick={() => onOpen("checkup")} className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#3FCF95] px-5 text-[14px] font-semibold text-[#0B3B28]">{isId ? "Mulai check-up" : "Start check-up"} <ArrowRight size={16}/></button>
+        </div>
+        <span aria-hidden="true" className="hidden h-[132px] w-[132px] shrink-0 items-center justify-center rounded-full border-[10px] border-white/10 text-[#3FCF95] sm:flex"><Activity size={40} strokeWidth={1.8}/></span>
+      </section>
+
+      <section data-tour="calculator-list" className="min-w-0">
+        <div className="mb-3 flex items-baseline justify-between"><h2 className="wpm-section">{isId ? "Untuk rencana besar" : "For big plans"}</h2><span className="text-[13px] wpm-mut">{items.length} {isId ? "kalkulator" : "calculators"}</span></div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+          {items.map((item, index) => {
+            const Icon = item.icon;
+            const text = item.text[isId ? "id" : "en"];
+            const question = HUB_QUESTIONS[item.id]?.[isId ? "id" : "en"] || text.title;
+            return (
+              <button key={item.id} type="button" data-tour={index === 0 ? "calculator-first-item" : undefined} onClick={() => onOpen(item.id)} aria-label={`${text.title}: ${question}`} className="wpm-card flex min-w-0 items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 sm:flex-col sm:items-start sm:p-6">
+                <span className="wpm-icon-tile"><Icon size={18} strokeWidth={1.9}/></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold leading-snug wpm-ink sm:text-[17px]">{question}</span>
+                  <span className="mt-1 block text-[12.5px] wpm-mut sm:mt-3">{text.title} · {text.desc}</span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 wpm-mut sm:hidden" aria-hidden="true"/>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="min-w-0">
+        <div className="mb-3 flex items-baseline justify-between"><h2 className="wpm-section">{isId ? "Rencana tersimpan" : "Saved plans"}</h2>{plans.length > 0 && <Link to="/goals" className="wpm-link">{isId ? "Semua rencana" : "All plans"}</Link>}</div>
+        {plans.length ? <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-5">
+          {plans.slice(0, 4).map((plan) => {
+            const target = plan.targetAmount ?? plan.obligationAmount ?? plan.homePrice ?? plan.loanAmount ?? 0;
+            const saved = plan.createdAt ? new Date(plan.createdAt).toLocaleDateString(isId ? "id-ID" : "en-US", { day: "numeric", month: "short" }) : "";
+            return <Link key={plan.id} to="/goals" className="wpm-card block p-5">
+              <p className="text-[12px] wpm-mut">{PLAN_TYPE_LABEL[plan.type] || plan.type}{saved ? ` · ${isId ? "disimpan" : "saved"} ${saved}` : ""}</p>
+              <p className="mt-1 truncate text-[15px] font-semibold wpm-ink">{plan.name}</p>
+              {target > 0 && <p className="mt-1 text-[13px] wpm-mut">{isId ? "Butuh" : "Needs"} {fmt(target)}{plan.monthlyAmount ? ` · ${isId ? "setor" : "save"} ${fmt(plan.monthlyAmount)}/${isId ? "bln" : "mo"}` : ""}</p>}
+            </Link>;
+          })}
+        </div> : <p className="wpm-card-dash p-5 text-[13.5px]">{isId ? "Belum ada rencana tersimpan. Pilih kalkulator di atas, lalu simpan hasilnya." : "No saved plans yet. Pick a calculator above and save the result."}</p>}
+      </section>
     </div>
   );
 }
