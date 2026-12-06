@@ -137,6 +137,27 @@ export function Home() {
       </span>
     );
   };
+  // Total Aset card: target progress block (small grey labels, bold numbers).
+  // Font sizes are inline because the global .tabular-nums rule rescales text.
+  const renderAssetTargetProgress = (label: string) => {
+    const pct = assets.target > 0 ? (integratedTotalAssets / assets.target) * 100 : 0;
+    const numeric = { fontVariantNumeric: "tabular-nums" as const };
+    return (
+      <div className="home-asset-target mt-4" aria-label={id ? "Progress target aset" : "Asset goal progress"}>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-medium text-white/55" style={{ fontSize: "11px" }}>{label}</span>
+          <span className="font-bold leading-none text-[#9FE1CB]" style={{ fontSize: "17px", ...numeric }}>{Math.round(pct)}%</span>
+        </div>
+        <div className="mt-2 h-[4px] w-full overflow-hidden rounded-full bg-white/15">
+          <div className="home-asset-target-fill h-full rounded-full bg-[#9FE1CB] transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+        </div>
+        <div className="mt-2.5 flex items-baseline justify-between gap-2">
+          <span className="shrink-0 font-medium text-white/55" style={{ fontSize: "11px" }}>Target</span>
+          <span className="min-w-0 truncate font-bold leading-none text-white" style={{ fontSize: "17px", letterSpacing: "-0.01em", ...numeric }}>{assetsVisible ? formatRupiah(assets.target) : "Rp ••••••"}</span>
+        </div>
+      </div>
+    );
+  };
   const today = new Date().toLocaleDateString(id ? "id-ID" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   useEffect(() => {
     if (!isRealData || !userId) {
@@ -243,19 +264,7 @@ export function Home() {
           <div className="mt-1 min-w-0 break-words text-[44px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-white">
             {renderMoney(integratedTotalAssets, assetsVisible, "text-[44px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-white", 44)}
           </div>
-          <div className="mt-4">
-            <div className="flex items-center justify-between gap-2 text-[10.5px] font-medium text-white/70">
-              <span>{id ? "Progress target" : "Goal progress"}</span>
-              <span className="tabular-nums font-semibold text-white">{Math.round(assets.target > 0 ? (integratedTotalAssets / assets.target) * 100 : 0)}%</span>
-            </div>
-            <div className="relative mt-1.5 h-[28px] w-full" aria-label={id ? "Progress target aset" : "Asset goal progress"}>
-              <div className="absolute left-0 right-0 top-[13px] h-[2px] rounded-full bg-white/20" />
-              <div className="absolute left-0 top-[13px] h-[2px] rounded-full bg-[#9FE1CB] transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, assets.target > 0 ? (integratedTotalAssets / assets.target) * 100 : 0))}%` }} />
-              <div className="absolute left-0 top-[9px] h-[10px] w-[10px] -translate-x-1/2 rounded-full bg-[#9FE1CB]" style={{ left: `${Math.min(100, Math.max(0, assets.target > 0 ? (integratedTotalAssets / assets.target) * 100 : 0))}%` }} />
-            </div>
-          </div>            <div className="mt-1.5 text-right text-[11px] font-medium text-white/70 tabular-nums">
-              Target {assetsVisible ? renderMoney(assets.target, true, "text-[11px] font-medium text-white/70 tabular-nums", 11) : "Rp ••••••"}
-            </div>
+          {renderAssetTargetProgress(id ? "Progress target" : "Goal progress")}
 
         </div>
 
@@ -294,11 +303,7 @@ export function Home() {
               <div role="button" tabIndex={0} onClick={() => navigate("/assets")} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate("/assets"); } }} className="mt-3 cursor-pointer">
                 <p className="text-[12px] font-medium text-white/55">Total aset</p>
                 <div className="mt-0.5 min-w-0 truncate text-[27px] font-extrabold leading-tight tracking-[-0.035em] tabular-nums">{renderMoney(integratedTotalAssets, assetsVisible, "text-[27px] font-extrabold leading-tight tracking-[-0.035em] tabular-nums", 27)}</div>
-                <div className="mt-3">
-                  <div className="flex items-center justify-between gap-2 text-[10.5px] font-medium text-white/70"><span>Progress Target</span><span className="tabular-nums font-semibold text-white">{Math.round(assets.target > 0 ? (integratedTotalAssets / assets.target) * 100 : 0)}%</span></div>
-                  <div className="relative mt-1.5 h-[28px] w-full"><div className="absolute left-0 right-0 top-[13px] h-[2px] rounded-full bg-white/20"/><div className="absolute left-0 top-[13px] h-[2px] rounded-full bg-[#9FE1CB]" style={{width:`${Math.min(100,Math.max(0,assets.target>0?(integratedTotalAssets/assets.target)*100:0))}%`}}/><div className="absolute top-[9px] h-[10px] w-[10px] -translate-x-1/2 rounded-full bg-[#9FE1CB]" style={{left:`${Math.min(100,Math.max(0,assets.target>0?(integratedTotalAssets/assets.target)*100:0))}%`}}/></div>
-                </div>
-                <div className="mt-1 text-right text-[10.5px] font-medium text-white/70">Target {assetsVisible ? renderMoney(assets.target, true, "text-[10.5px] font-medium text-white/70 tabular-nums", 10.5) : "Rp ••••••"}</div>
+                {renderAssetTargetProgress(id ? "Progress target" : "Goal progress")}
               </div>
             </div>
           </div>
