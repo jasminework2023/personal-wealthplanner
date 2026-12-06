@@ -1989,3 +1989,34 @@ html.dark .home-page [data-tour="main-menu"] > div.grid button:not([aria-expande
 .goals-page .goal-progress-fill { background: linear-gradient(90deg, rgb(var(--goal-progress-start)), rgb(var(--goal-progress-end))); }
 .goals-page .goal-allocation-sheet { background: rgb(var(--goal-card-bg)); color: rgb(var(--goal-text)); }
 .goals-page .goal-allocation-sheet input { background: rgb(var(--goal-surface)); color: rgb(var(--goal-text)); border-color: rgb(var(--goal-border)); }
+
+/* ---------- Proteksi: kartu ringkasan (mengikuti mockup layout keseluruhan) ----------
+   Warna ditulis eksplisit per tema + !important karena ada override global
+   (html.dark .bg-white, [class*="text-charcoal/"], dst.) yang sebelumnya
+   membuat teks putih di atas kartu putih. */
+.financial-protection-page .pro-summary {
+  --pro-card: #FFFFFF; --pro-ink: #111827; --pro-mut: #6B7280; --pro-line: #EEEFF1;
+  --pro-soft: #EEF0F2; --pro-down: #D6334F; --pro-up: #007A4A;
+  --pro-btn: #111827; --pro-btn-ink: #FFFFFF;
+  background: var(--pro-card) !important; color: var(--pro-ink) !important;
+}
+html.dark .financial-protection-page .pro-summary {
+  --pro-card: #141516; --pro-ink: #E4E6E9; --pro-mut: #8D9298; --pro-line: #232527;
+  --pro-soft: #1B1C1E; --pro-down: #F27A8E; --pro-up: #6EE7A8;
+  --pro-btn: #E4E6E9; --pro-btn-ink: #0B0C0D;
+}
+.financial-protection-page .pro-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--pro-line); }
+.financial-protection-page .pro-row-last { border-bottom: 0; }
+.financial-protection-page .pro-label { display: flex; min-width: 0; align-items: center; gap: 8px; font-size: 13px; color: var(--pro-mut) !important; }
+.financial-protection-page .pro-info { display: flex; width: 18px; height: 18px; flex: none; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid var(--pro-line); color: var(--pro-mut) !important; background: transparent !important; }
+.financial-protection-page .pro-value { flex: none; text-align: right; font-size: 15px; font-weight: 600; color: var(--pro-ink) !important; }
+.financial-protection-page .pro-gap { font-size: 18px; font-weight: 700; }
+.financial-protection-page .pro-gap.is-down { color: var(--pro-down) !important; }
+.financial-protection-page .pro-gap.is-up { color: var(--pro-up) !important; }
+.financial-protection-page .pro-hint { margin-bottom: 8px; border-radius: 10px; background: var(--pro-soft) !important; padding: 10px 12px; font-size: 12px; line-height: 1.5; color: var(--pro-mut) !important; }
+.financial-protection-page .pro-bar { height: 6px; margin-top: 2px; overflow: hidden; border-radius: 9px; background: var(--pro-soft); }
+.financial-protection-page .pro-bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #4ADE9F, #0E9F6E); transition: width .3s; }
+.financial-protection-page .pro-bar-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11.5px; color: var(--pro-mut) !important; }
+.financial-protection-page .pro-cta { display: flex; width: 100%; min-height: 46px; margin-top: 16px; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; background: var(--pro-btn) !important; color: var(--pro-btn-ink) !important; font-size: 13.5px; font-weight: 600; }
+.financial-protection-page .pro-plan-cta { background: #111827 !important; color: #FFFFFF !important; }
+html.dark .financial-protection-page .pro-plan-cta { background: #E4E6E9 !important; color: #0B0C0D !important; }
