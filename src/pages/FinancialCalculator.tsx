@@ -148,24 +148,40 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
     } catch { setProtectionScore(0); setHasProtectionScore(false); }
   }, []);
 
-  const income = Math.max(0, finite(isRealData ? totalIncome : 0));
-  const expenses = Math.max(0, finite(isRealData ? totalExpense : 0));
-  const cash = isRealData ? (assets?.liquidAssets || []).reduce((s, x) => s + Math.max(0, finite(x?.value)), 0) : 0;
-  // Tanpa pemasukan/pengeluaran bulan ini, skor tidak bermakna: tampilkan keadaan kosong.
-  const hasBaseline = isRealData && (income > 0 || expenses > 0);
+  // Angka akun (sumber asli) + nilai simulasi "bagaimana kalau" yang bisa diubah customer.
+  // Simulasi hanya ada di halaman ini; data di akun/Sheet tidak berubah.
+  const accountIncome = Math.max(0, finite(isRealData ? totalIncome : 0));
+  const accountExpenses = Math.max(0, finite(isRealData ? totalExpense : 0));
+  const accountCash = isRealData ? (assets?.liquidAssets || []).reduce((s, x) => s + Math.max(0, finite(x?.value)), 0) : 0;
+  const [simIncome, setSimIncome] = React.useState(null);
+  const [simExpenses, setSimExpenses] = React.useState(null);
+  const [simCash, setSimCash] = React.useState(null);
+  const income = Math.max(0, finite(simIncome ?? accountIncome));
+  const expenses = Math.max(0, finite(simExpenses ?? accountExpenses));
+  const cash = Math.max(0, finite(simCash ?? accountCash));
+  const isSimulation = income !== accountIncome || expenses !== accountExpenses || cash !== accountCash;
+  const resetSimulation = () => { setSimIncome(null); setSimExpenses(null); setSimCash(null); };
+  // Tanpa pemasukan/pengeluaran, skor tidak bermakna: tampilkan keadaan kosong.
+  const hasBaseline = income > 0 || expenses > 0;
   const investments = isRealData ? (assets?.investmentAssets || []).reduce((s, x) => s + Math.max(0, finite(x?.value)), 0) : 0;
   const safeLoans = loans.map((l) => ({ ...l, payment: Math.max(0, finite(l.payment)), years: Math.min(50, Math.max(0, finite(l.years))), principal: Math.max(0, finite(l.principal)) }));
   const totalPayments = safeLoans.reduce((s, l) => s + l.payment, 0);
   const debtOutstanding = safeLoans.reduce((s, l) => s + l.principal, 0);
-  const dsr = income > 0 ? totalPayments / income * 100 : totalPayments > 0 ? 100 : 0;
-  const emergencyMonths = expenses > 0 ? cash / expenses : 0;
-  const savingRate = income > 0 ? Math.max(0, (income - expenses) / income * 100) : 0;
-  const emergencyPoints = Math.round(Math.min(1, emergencyMonths / 6) * 20);
-  const dsrPoints = Math.round(dsr <= 20 ? 20 : dsr <= 30 ? 20 - (dsr - 20) * .6 : dsr <= 40 ? 14 - (dsr - 30) * .6 : dsr < 50 ? 8 - (dsr - 40) * .8 : 0);
-  const savingPoints = Math.round(Math.min(1, savingRate / 25) * 20);
-  const insurancePoints = Math.round(protectionScore);
-  const readinessPoints = Math.round(Math.min(100, Math.max(0, finite(readiness))) / 100 * 20);
-  const score = [emergencyPoints, dsrPoints, savingPoints, insurancePoints, readinessPoints].reduce((s, v) => s + Math.min(20, Math.max(0, finite(v))), 0);
+  // Rumus skor (tidak diubah), dibungkus agar bisa dihitung untuk angka akun dan angka simulasi.
+  const scoreFor = (income, expenses, cash) => {
+    const dsr = income > 0 ? totalPayments / income * 100 : totalPayments > 0 ? 100 : 0;
+    const emergencyMonths = expenses > 0 ? cash / expenses : 0;
+    const savingRate = income > 0 ? Math.max(0, (income - expenses) / income * 100) : 0;
+    const emergencyPoints = Math.round(Math.min(1, emergencyMonths / 6) * 20);
+    const dsrPoints = Math.round(dsr <= 20 ? 20 : dsr <= 30 ? 20 - (dsr - 20) * .6 : dsr <= 40 ? 14 - (dsr - 30) * .6 : dsr < 50 ? 8 - (dsr - 40) * .8 : 0);
+    const savingPoints = Math.round(Math.min(1, savingRate / 25) * 20);
+    const insurancePoints = Math.round(protectionScore);
+    const readinessPoints = Math.round(Math.min(100, Math.max(0, finite(readiness))) / 100 * 20);
+    const score = [emergencyPoints, dsrPoints, savingPoints, insurancePoints, readinessPoints].reduce((s, v) => s + Math.min(20, Math.max(0, finite(v))), 0);
+    return { dsr, emergencyMonths, savingRate, emergencyPoints, dsrPoints, savingPoints, insurancePoints, readinessPoints, score };
+  };
+  const { dsr, emergencyMonths, savingRate, emergencyPoints, dsrPoints, savingPoints, insurancePoints, readinessPoints, score } = scoreFor(income, expenses, cash);
+  const accountScore = (accountIncome > 0 || accountExpenses > 0) ? scoreFor(accountIncome, accountExpenses, accountCash).score : null;
   const grade = score >= 85 ? "A" : score >= 70 ? "B" : score >= 55 ? "C" : score >= 40 ? "D" : "E";
   const gradeName = (isId ? { A: "Sangat Sehat", B: "Baik", C: "Sehat", D: "Waspada", E: "Kritis" } : { A: "Excellent", B: "Good", C: "Healthy", D: "Needs attention", E: "Critical" })[grade];
   const nextThreshold = score < 70 ? 70 : score < 85 ? 85 : null;
@@ -180,6 +196,7 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
   const addLoan = () => setLoans((prev) => prev.length >= 10 ? prev : [...prev, { id: "loan-" + Date.now() + "-" + prev.length, name: "", payment: 0, years: 0, principal: 0 }]);
   const inputStyle = { width: "100%", minWidth: 0, boxSizing: "border-box", padding: "10px", border: "1px solid rgb(var(--c-border))", borderRadius: 10, background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", fontSize: 13 };
   const labelStyle = { display: "block", fontSize: 11, fontWeight: 600, color: "rgb(var(--c-muted))", marginBottom: 5 };
+  const chipStyle = { border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", borderRadius: 999, padding: "5px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" };
   const rows = [
     { key: "emergency", label: isId ? "Dana darurat" : "Emergency fund", value: decimal(emergencyMonths) + (isId ? " bulan" : " months"), points: emergencyPoints, hint: isId ? "Target 6 bulan pengeluaran" : "Target: 6 months of expenses" },
     { key: "dsr", label: isId ? "Rasio cicilan (DSR)" : "Debt service ratio (DSR)", value: percent(dsr), points: dsrPoints, hint: isId ? "Idealnya maksimal 30% penghasilan" : "Ideally no more than 30% of income" },
@@ -189,8 +206,24 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
   ];
 
   return <CalcLayout inputs={<div style={{ display: "grid", gap: 16 }}>
-    <div style={{ padding: "11px 13px", background: "rgb(var(--c-cream))", borderRadius: 12, border: "1px solid rgb(var(--c-border))", fontSize: 11, color: "rgb(var(--c-muted))", lineHeight: 1.6 }}>
-      {isId ? "Sumber data" : "Data source"}: {isRealData ? "Dashboard Finance · " + month : (isId ? "data akun belum tersambung" : "account data not connected")}. {isId ? "Penghasilan, pengeluaran, kas, dan investasi mengikuti data dashboard." : "Income, expenses, cash, and investments follow dashboard data."}
+    <div style={{ display: "grid", gap: 12 }}>
+      <div className="row-between" style={{ alignItems: "center" }}>
+        <h4 style={{ margin: 0 }}>{isId ? "Data dari akunmu" : "Your account data"}</h4>
+        <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 999, background: isSimulation ? "rgb(var(--c-cream))" : "rgb(var(--c-forest-50))", color: isSimulation ? "rgb(var(--c-charcoal))" : "rgb(var(--c-accent-text))", border: "1px solid rgb(var(--c-border))" }}>{isSimulation ? (isId ? "Mode simulasi" : "Simulation") : (isRealData ? (isId ? "Dari akun · " : "From account · ") + month : (isId ? "Akun belum tersambung" : "Account not connected"))}</span>
+      </div>
+      <div style={{ fontSize: 11.5, color: "rgb(var(--c-muted))", lineHeight: 1.55 }}>{isId ? "Terisi otomatis dari Dashboard. Ubah angkanya untuk simulasi \u201cbagaimana kalau\u201d; data asli di akunmu tidak ikut berubah." : "Filled in from your Dashboard. Change the numbers for a \u201cwhat if\u201d simulation; your account data stays unchanged."}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+        <div>
+          <NumberInput label={isId ? "Pemasukan per bulan" : "Monthly income"} prefix="Rp" value={income} onChange={(v) => setSimIncome(v)} />
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>{[10, 20].map((pct) => <button key={pct} type="button" onClick={() => setSimIncome(Math.round(income * (1 + pct / 100)))} style={chipStyle}>{isId ? "Naik " : "Up "}{pct}%</button>)}</div>
+        </div>
+        <div>
+          <NumberInput label={isId ? "Pengeluaran per bulan" : "Monthly expenses"} prefix="Rp" value={expenses} onChange={(v) => setSimExpenses(v)} />
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>{[10, 20].map((pct) => <button key={pct} type="button" onClick={() => setSimExpenses(Math.round(expenses * (1 - pct / 100)))} style={chipStyle}>{isId ? "Hemat " : "Cut "}{pct}%</button>)}</div>
+        </div>
+      </div>
+      <NumberInput label={isId ? "Kas & tabungan (wallet likuid)" : "Cash & savings (liquid wallets)"} prefix="Rp" value={cash} onChange={(v) => setSimCash(v)} />
+      {isSimulation && <button type="button" onClick={resetSimulation} style={{ width: "100%", padding: 11, borderRadius: 11, border: "1px dashed rgb(var(--c-border))", background: "transparent", color: "rgb(var(--c-accent-text))", fontWeight: 700, cursor: "pointer" }}>↺ {isId ? "Kembalikan ke data akun" : "Reset to account data"}</button>}
     </div>
     <div>
       <div className="row-between" style={{ marginBottom: 8 }}><h4 style={{ margin: 0 }}>{isId ? "Cicilan dan utang" : "Loans and debt"}</h4><span style={{ fontSize: 11, color: "rgb(var(--c-muted))" }}>{loans.length}/10</span></div>
@@ -235,7 +268,7 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
     </>}
     <div style={{ padding: 15, borderRadius: 14, background: "rgb(var(--c-cream))", border: "1px solid rgb(var(--c-border))", fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-charcoal))" }}><strong>{isId ? "Tahukah kamu?" : "Did you know?"}</strong><div style={{ marginTop: 5 }}>{isId ? "Kesehatan finansial bukan hanya soal besarnya penghasilan, tetapi juga kemampuan mengelola cicilan, menyiapkan dana darurat, dan menjaga proteksi." : "Financial health is not just about income; it also depends on managing debt, building an emergency fund, and maintaining protection."}</div></div>
     <a href="https://www.wealthplanner.id/konsultasiasuransi" target="_blank" rel="noopener noreferrer" style={{ display: "block", textAlign: "center", padding: "14px 16px", borderRadius: 14, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, textDecoration: "none" }}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss your financial plan"} →</a>
-  </div>} onSave={() => onSaveResult({ id: "checkup", title: isId ? "Pemeriksaan Kesehatan Keuangan" : "Financial Check-Up", value: !hasBaseline ? (isId ? "Belum ada data" : "No data yet") : isId ? "Skor " + score + "/100 · " + grade : "Score " + score + "/100 · " + grade, plan: { type: "cashflow", targetAmount: 0, monthlyAmount: income, preparedAssets: cash + investments, timeframe: 1 } })} onNavigate={onNavigate} primaryResults={hasBaseline?[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:score+"/100",sub:"Grade "+grade+" · "+gradeName},{label:isId?"DANA DARURAT":"EMERGENCY FUND",value:decimal(emergencyMonths)+(isId?" bulan":" months"),sub:isId?"Cakupan pengeluaran bulanan":"Monthly expense coverage"}]:[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:"—",sub:isId?"Belum ada data bulan ini":"No data this month yet"}]}
+  </div>} onSave={() => onSaveResult({ id: "checkup", title: isId ? "Pemeriksaan Kesehatan Keuangan" : "Financial Check-Up", value: !hasBaseline ? (isId ? "Belum ada data" : "No data yet") : (isId ? "Skor " + score + "/100 · " + grade : "Score " + score + "/100 · " + grade) + (isSimulation ? (isId ? " (simulasi)" : " (simulation)") : ""), plan: { type: "cashflow", targetAmount: 0, monthlyAmount: income, preparedAssets: cash + investments, timeframe: 1 } })} onNavigate={onNavigate} primaryResults={hasBaseline?[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:score+"/100",sub:"Grade "+grade+" · "+gradeName+(isSimulation&&accountScore!==null?(isId?" · simulasi (skor asli "+accountScore+")":" · simulation (actual score "+accountScore+")"):"")},{label:isId?"DANA DARURAT":"EMERGENCY FUND",value:decimal(emergencyMonths)+(isId?" bulan":" months"),sub:isId?"Cakupan pengeluaran bulanan":"Monthly expense coverage"}]:[{label:isId?"SKOR KESEHATAN KEUANGAN":"FINANCIAL HEALTH SCORE",value:"—",sub:isId?"Belum ada data bulan ini":"No data this month yet"}]}
       calcId="checkup" relatedId="checkup"/>;
 }
 
