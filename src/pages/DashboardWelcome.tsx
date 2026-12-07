@@ -57,9 +57,24 @@ export function DashboardWelcome() {
   useEffect(() => {
     if (!token) return;
     checkActivation();
-    const interval = window.setInterval(() => checkActivation(true), 5000);
-    return () => window.clearInterval(interval);
   }, [token, checkActivation]);
+
+  // Poll only while waiting for activation and only while the page is visible.
+  // Once the account is ready, re-check just when the customer comes back to
+  // the tab (e.g. after connecting Telegram), instead of every 5 seconds.
+  const accountReady = Boolean(data?.ready);
+  useEffect(() => {
+    if (!token) return;
+    const onVisible = () => { if (document.visibilityState === "visible") void checkActivation(true); };
+    document.addEventListener("visibilitychange", onVisible);
+    const interval = accountReady ? null : window.setInterval(() => {
+      if (document.visibilityState === "visible") void checkActivation(true);
+    }, 5000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      if (interval !== null) window.clearInterval(interval);
+    };
+  }, [token, accountReady, checkActivation]);
 
 
   async function connectTelegram() {
