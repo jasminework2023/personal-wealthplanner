@@ -993,6 +993,7 @@ function EduCalc({ onSaveResult, onNavigate }) {
     { id: "lainnya", name: "Lainnya", amount: 0, frequency: "annual" },
   ]);
   const [educationPlans, setEducationPlans] = React.useState([]);
+  const [childName, setChildName] = React.useState("");
 
   const safeStartYear = Math.floor(Number(startYear) || currentYear);
   const safeDuration = Math.max(1, Math.floor(Number(duration) || 1));
@@ -1151,9 +1152,10 @@ function EduCalc({ onSaveResult, onNavigate }) {
 
   return <CalcLayout
     inputs={<>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <div><div style={{ fontSize: 16, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{isId ? "Tambah jenjang pendidikan" : "Add education stage"}</div><div style={{ fontSize: 11, color: "rgb(var(--c-muted))", marginTop: 3 }}>{isId ? "Atur komponen biaya dan frekuensi pembayaran sesuai kondisi sekolah/kampus." : "Set cost items and payment frequency based on your school or university."}</div></div>
-        {educationPlans.length > 0 && <Tag variant="accent">{educationPlans.length} {isId ? "jenjang ditambahkan" : "stages added"}</Tag>}
+      <FormStep n={1} title={isId ? "Jenjang yang direncanakan" : "Planned education stage"} desc={isId ? "Hitung per jenjang, lalu tambahkan jenjang berikutnya." : "Calculate one stage at a time, then add the next one."} aside={educationPlans.length > 0 ? <Tag variant="accent">{educationPlans.length} {isId ? "jenjang ditambahkan" : "stages added"}</Tag> : null}>
+      <div className="wp-calc-field">
+        <label htmlFor="edu-child-name" className="wp-calc-label">{isId ? "Nama anak (opsional)" : "Child's name (optional)"}</label>
+        <input id="edu-child-name" type="text" value={childName} maxLength={40} onChange={(e) => setChildName(e.target.value)} placeholder={isId ? "mis. Aisyah" : "e.g. Aisyah"} style={{ width: "100%", boxSizing: "border-box", padding: "0 13px", fontSize: 13 }} />
       </div>
       <div>
         <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "rgb(var(--c-forest-800))", marginBottom: 7 }}>{isId ? "Jenjang pendidikan" : "Education stage"}</label>
@@ -1162,9 +1164,9 @@ function EduCalc({ onSaveResult, onNavigate }) {
         </div>
       </div>
       <NumberInput label={isId ? "Tahun mulai pendidikan" : "Education start year"} value={startYear} onChange={setStartYear} min={currentYear} step={1} hint={yearsUntilStart === 0 ? (isId ? "Pendidikan dimulai tahun ini." : "Education starts this year.") : (isId ? `Sekitar ${yearsUntilStart} tahun lagi.` : `In about ${yearsUntilStart} years.`)} />
-      <Slider label={isId ? "Inflasi / kenaikan biaya pendidikan" : "Education cost inflation"} value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={(v) => `${v}%/${isId ? "tahun" : "year"}`} />
-      <Slider label={isId ? "Estimasi return investasi" : "Estimated investment return"} value={returnRate} onChange={setReturnRate} min={0} max={15} step={0.5} format={(v) => `${v}%/tahun`} />
       <Slider label={isId ? "Durasi pendidikan" : "Education duration"} value={duration} onChange={setDuration} min={1} max={12} step={1} format={(v) => `${v} ${isId ? "tahun" : "years"}`} />
+      </FormStep>
+      <FormStep n={2} title={isId ? "Rincian biaya (harga hari ini)" : "Cost breakdown (today's prices)"} desc={isId ? "Atur komponen biaya dan frekuensi pembayaran sesuai kondisi sekolah/kampus." : "Set cost items and payment frequency based on your school or university."}>
       <div className="card" style={{ background: "rgb(var(--c-cream))", padding: 14 }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: "rgb(var(--c-charcoal))", marginBottom: 10 }}>{isId ? "Komponen biaya" : "Cost items"}</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -1184,6 +1186,11 @@ function EduCalc({ onSaveResult, onNavigate }) {
         </div>
         <button type="button" onClick={addCostItem} style={{ marginTop: 10, border: "1px dashed rgb(var(--c-border))", background: "transparent", color: "rgb(var(--c-accent-text))", borderRadius: 9, padding: "8px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{isId ? "+ Tambah komponen biaya" : "+ Add cost item"}</button>
       </div>
+      </FormStep>
+      <FormStep n={3} title={isId ? "Asumsi" : "Assumptions"}>
+      <Slider label={isId ? "Inflasi / kenaikan biaya pendidikan" : "Education cost inflation"} help={isId ? "Perkiraan kenaikan biaya sekolah per tahun. Biaya pendidikan bisa naik lebih cepat dari inflasi umum; cek kenaikan uang sekolah beberapa tahun terakhir di sekolah tujuan." : "Expected yearly increase in school fees. Education costs can rise faster than general inflation; check the school's fee increases over recent years."} value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={(v) => `${v}%/${isId ? "tahun" : "year"}`} />
+      <Slider label={isId ? "Estimasi return investasi" : "Estimated investment return"} help={isId ? "Imbal hasil tahunan dari tempat dana pendidikan disimpan (tabungan, deposito, reksa dana). Tidak dijamin; pakai angka yang konservatif." : "Yearly return from where the education fund is kept (savings, deposits, mutual funds). Not guaranteed; use a conservative number."} value={returnRate} onChange={setReturnRate} min={0} max={15} step={0.5} format={(v) => `${v}%/tahun`} />
+      </FormStep>
       <div className="card" style={{ background: "rgb(var(--c-cream))", padding: 14 }}>
         <div style={{ fontSize: 11, color: "rgb(var(--c-muted))", marginBottom: 5 }}>{isId ? "Simulasi saat ini" : "Current simulation"}</div>
         <div style={{ fontSize: 14, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{educationLevel} · {safeStartYear}–{safeStartYear + safeDuration - 1}</div>
@@ -1215,7 +1222,14 @@ function EduCalc({ onSaveResult, onNavigate }) {
       },
     })}
     onNavigate={onNavigate}
-    primaryResults={[{label:isId?"TOTAL BIAYA PENDIDIKAN":"TOTAL EDUCATION COST",value:rupiah(totalEducationNeed),sub:isId?"Gabungan rencana pendidikan":"Combined education plans"},{label:isId?"TABUNGAN BULANAN":"MONTHLY SAVING",value:rupiah(Math.round(nearestStage?.monthlySaving ?? 0)),sub:isId?"Untuk simulasi jenjang aktif":"For the active education stage"}]}
+    nextSteps={[
+      !nearestStage ? null : nearestStage.monthsUntilStart === 0
+        ? (isId ? <>{levelLabel(nearestStage.level)} dimulai tahun ini: siapkan <b>{rupiah(nearestStage.requiredAtStart)}</b> sebelum jenjang dimulai.</> : <>{levelLabel(nearestStage.level)} starts this year: have <b>{rupiah(nearestStage.requiredAtStart)}</b> ready before it begins.</>)
+        : (isId ? <>Sisihkan <b>{rupiah(nearestStage.monthlySaving)}/bulan</b> selama {nearestStage.monthsUntilStart} bulan di pos tabungan khusus pendidikan{childName.trim() ? " " + childName.trim() : ""}, terpisah dari dana darurat.</> : <>Set aside <b>{rupiah(nearestStage.monthlySaving)}/month</b> for {nearestStage.monthsUntilStart} months in a dedicated education fund{childName.trim() ? " for " + childName.trim() : ""}, separate from your emergency fund.</>),
+      levelOrder.indexOf(educationLevel) < levelOrder.length - 1 ? (isId ? `Klik "Tambahkan ${levelLabel(educationLevel)}", lalu isi jenjang berikutnya untuk melihat total kebutuhan sampai lulus.` : `Click "Add ${levelLabel(educationLevel)}", then fill in the next stage to see the total until graduation.`) : null,
+      isId ? "Cek ulang biaya ke sekolah/kampus tujuan setiap tahun dan perbarui angkanya di sini." : "Check fees with the target school each year and update the numbers here.",
+    ]}
+    primaryResults={[{label:isId?"TOTAL BIAYA PENDIDIKAN":"TOTAL EDUCATION COST",value:rupiah(totalEducationNeed),sub:(isId?"Gabungan rencana pendidikan":"Combined education plans")+(childName.trim()?(isId?" untuk ":" for ")+childName.trim():"")},{label:isId?"TABUNGAN BULANAN":"MONTHLY SAVING",value:rupiah(Math.round(nearestStage?.monthlySaving ?? 0)),sub:isId?"Untuk simulasi jenjang aktif":"For the active education stage"}]}
       calcId="edu"
     relatedId="edu"
   />;
@@ -1253,6 +1267,9 @@ function PensionCalc({ onSaveResult, onNavigate }) {
       ? totalNeed / months
       : totalNeed * monthlyRate / (Math.pow(1 + monthlyRate, months) - 1);
   const money = (value) => new Intl.NumberFormat(isId ? "id-ID" : "en-US", { maximumFractionDigits: 0 }).format(Number(value) || 0);
+  // Saran: setoran bila mulai 5 tahun lebih lambat (rumus setoran yang sama, waktu menabung 60 bulan lebih pendek).
+  const lateMonths = months - 60;
+  const lateMonthlyPayment = lateMonths <= 0 ? null : monthlyRate === 0 ? totalNeed / lateMonths : totalNeed * monthlyRate / (Math.pow(1 + monthlyRate, lateMonths) - 1);
   const years = (value) => `${value} ${isId ? "tahun" : value === 1 ? "year" : "years"}`;
   const age = (value) => `${isId ? "Usia" : "Age"} ${value}`;
 
@@ -1260,11 +1277,18 @@ function PensionCalc({ onSaveResult, onNavigate }) {
     <CalcLayout
       inputs={
         <>
+          <FormStep n={1} title={isId ? "Tentang kamu" : "About you"} desc={isId ? "Untuk menghitung berapa lama menabung dan berapa lama dana dipakai." : "To work out how long you save and how long the fund must last."}>
           <Slider label={isId ? "Usia sekarang" : "Current age"} value={currentAge} onChange={(value) => { setCurrentAge(value); setRetirementAge((prev) => Math.max(prev, value + 1)); }} min={20} max={70} format={(value) => years(value)} />
           <Slider label={isId ? "Target usia pensiun" : "Target retirement age"} value={retirementAge} onChange={(value) => { setRetirementAge(value); setLifeExpectancy((prev) => Math.max(prev, value + 1)); }} min={Math.max(21, currentAge + 1)} max={80} format={(value) => years(value)} />
-          <Slider label={isId ? "Perkiraan usia harapan" : "Estimated life expectancy"} value={lifeExpectancy} onChange={setLifeExpectancy} min={retirementAge + 1} max={110} format={(value) => years(value)} />
-          <Slider label={isId ? "Inflasi biaya hidup" : "Living cost inflation"} value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={(value) => `${value}%`} />
-          <Slider label={isId ? "Return investasi" : "Investment return"} value={returnRate} onChange={setReturnRate} min={0} max={20} step={0.5} format={(value) => `${value}%`} />
+          <Slider label={isId ? "Perkiraan usia harapan" : "Estimated life expectancy"} help={isId ? "Sampai usia berapa dana pensiun perlu cukup. Rencanakan sampai usia yang cukup panjang supaya dana tidak habis lebih dulu." : "The age your retirement fund needs to last until. Plan for a long enough life so the money doesn't run out first."} value={lifeExpectancy} onChange={setLifeExpectancy} min={retirementAge + 1} max={110} format={(value) => years(value)} />
+          </FormStep>
+          <FormStep n={2} title={isId ? "Gaya hidup saat pensiun" : "Lifestyle in retirement"} desc={isId ? "Pakai nilai uang hari ini; kenaikan harga dihitung otomatis." : "Use today's money; price increases are calculated automatically."}>
+          <NumberInput label={isId ? "Biaya hidup per bulan saat pensiun (harga hari ini)" : "Monthly living cost in retirement (today's prices)"} prefix="Rp" value={monthlyNeeded} onChange={setMonthlyNeeded} step={500000} />
+          </FormStep>
+          <FormStep n={3} title={isId ? "Asumsi" : "Assumptions"}>
+          <Slider label={isId ? "Inflasi biaya hidup" : "Living cost inflation"} help={isId ? "Perkiraan kenaikan harga kebutuhan hidup per tahun." : "Expected yearly increase in living costs."} value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={(value) => `${value}%`} />
+          <Slider label={isId ? "Return investasi" : "Investment return"} help={isId ? "Imbal hasil tahunan dari tempat tabungan pensiunmu disimpan. Tidak dijamin; pakai angka yang konservatif sesuai profil risikomu." : "Yearly return where your retirement savings are kept. Not guaranteed; use a conservative number that fits your risk profile."} value={returnRate} onChange={setReturnRate} min={0} max={20} step={0.5} format={(value) => `${value}%`} />
+          </FormStep>
         </>
       }
       results={
@@ -1301,6 +1325,11 @@ function PensionCalc({ onSaveResult, onNavigate }) {
       }
       onSave={() => onSaveResult({ id: "pension", title: isId ? "Dana Pensiun" : "Retirement Fund", value: money(Math.round(monthlyPayment)) + (isId ? "/bln" : "/mo"), plan: { type: "retirement", targetAmount: totalNeed, monthlyAmount: monthlyPayment, timeframe: yearsToRetirement } })}
       onNavigate={onNavigate}
+      nextSteps={[
+        months > 0 ? (isId ? <>Atur setoran otomatis <b>Rp {money(Math.round(monthlyPayment))}/bulan</b> ke rekening atau reksa dana khusus pensiun.</> : <>Set up an automatic <b>Rp {money(Math.round(monthlyPayment))}/month</b> transfer to a dedicated retirement account or fund.</>) : (isId ? "Usia pensiun sudah tercapai: fokus menjaga dana yang ada cukup sampai usia harapan." : "You're at retirement age: focus on making existing funds last."),
+        lateMonthlyPayment !== null ? (isId ? <>Mulai sekarang paling berpengaruh: kalau baru mulai 5 tahun lagi, setorannya naik jadi <b>Rp {money(Math.round(lateMonthlyPayment))}/bulan</b>.</> : <>Starting now matters most: begin 5 years later and the deposit rises to <b>Rp {money(Math.round(lateMonthlyPayment))}/month</b>.</>) : null,
+        isId ? "Cek apakah sudah punya JHT/BPJS Ketenagakerjaan atau dana pensiun kantor; saldonya mengurangi kebutuhan ini." : "Check existing pension schemes (e.g. BPJS JHT or an employer plan); their balance reduces this need.",
+      ]}
       primaryResults={[{label:isId?"TOTAL KEBUTUHAN DANA PENSIUN":"TOTAL RETIREMENT FUND NEEDED",value:money(Math.round(totalNeed)),sub:isId?"Untuk seluruh masa pensiun":"For the full retirement period"},{label:isId?"TABUNGAN BULANAN":"MONTHLY SAVING",value:money(Math.round(monthlyPayment)),sub:isId?"Mulai sekarang hingga usia pensiun":"From now until retirement"}]}
       calcId="pension"
       relatedId="pension"
@@ -1386,8 +1415,10 @@ function HajiCalc({ onSaveResult, onNavigate }) {
     <CalcLayout
       inputs={
         <>
-          <NumberInput label={isId ? "Biaya haji saat ini (acuan)" : "Current Hajj cost (reference)"} prefix="Rp" value={daftarHaji} onChange={setDaftarHaji} step={1000000} />
+          <FormStep n={1} title={isId ? "Biaya & rencana berangkat" : "Cost & departure plan"}>
+          <NumberInput label={isId ? "Biaya haji saat ini (acuan)" : "Current Hajj cost (reference)"} help={isId ? "Biaya per orang yang berlaku tahun ini: dari pengumuman resmi pemerintah untuk haji reguler, atau dari travel pilihanmu untuk haji khusus/umroh." : "This year's cost per person: from the official government announcement for regular Hajj, or from your chosen travel agent for special Hajj/Umrah."} prefix="Rp" value={daftarHaji} onChange={setDaftarHaji} step={1000000} />
           <NumberInput
+            help={isId ? "Nilai manfaat adalah hasil pengelolaan dana setoran haji yang dipakai menutup sebagian biaya haji reguler, sehingga yang dibayar jemaah (Bipih) lebih kecil dari total biaya penyelenggaraan (BPIH)." : "The benefit value comes from managing pilgrims' Hajj deposits and covers part of the regular Hajj cost, so what the pilgrim pays (Bipih) is less than the total operating cost (BPIH)."}
             label={isId ? "Perkiraan Nilai Manfaat Haji & Subsidi Pemerintah" : "Estimated Hajj Benefit Value & Government Subsidy"}
             prefix="Rp" value={nilaiManfaatSubsidi} onChange={setNilaiManfaatSubsidi} step={1000000}
             hint={isId ? "Masukkan estimasi gabungan bantuan pembiayaan. Isi 0 jika belum ada estimasi." : "Enter the combined estimate of financing assistance. Enter 0 if you have no estimate yet."}
@@ -1404,9 +1435,14 @@ function HajiCalc({ onSaveResult, onNavigate }) {
               style={yearInputStyle}
             />
           </div>
+          </FormStep>
+          <FormStep n={2} title={isId ? "Dana yang sudah ada" : "Funds you already have"}>
           <NumberInput label={isId ? "DP / Setoran awal" : "Down payment / Initial deposit"} prefix="Rp" value={dpSetoran} onChange={setDpSetoran} step={1000000} />
-          <Slider label={isId ? "Estimasi inflasi biaya haji" : "Estimated Hajj cost inflation"} value={inflasi} onChange={setInflasi} min={0} max={10} step={0.5} format={percent} />
-          <Slider label={isId ? "Estimasi return investasi tahunan" : "Estimated annual investment return"} value={returnInvestasi} onChange={setReturnInvestasi} min={0} max={20} step={0.5} format={percent} />
+          </FormStep>
+          <FormStep n={3} title={isId ? "Asumsi" : "Assumptions"}>
+          <Slider label={isId ? "Estimasi inflasi biaya haji" : "Estimated Hajj cost inflation"} help={isId ? "Perkiraan kenaikan biaya haji per tahun sampai tahun keberangkatan." : "Expected yearly increase in Hajj cost until your departure year."} value={inflasi} onChange={setInflasi} min={0} max={10} step={0.5} format={percent} />
+          <Slider label={isId ? "Estimasi return investasi tahunan" : "Estimated annual investment return"} help={isId ? "Isi 0 kalau ditabung biasa. Isi di atas 0 kalau disimpan di instrumen syariah yang memberi imbal hasil. Tidak dijamin." : "Use 0 for a plain savings account. Above 0 if kept in a sharia instrument that pays a return. Not guaranteed."} value={returnInvestasi} onChange={setReturnInvestasi} min={0} max={20} step={0.5} format={percent} />
+          </FormStep>
         </>
       }
       results={
@@ -1456,6 +1492,14 @@ function HajiCalc({ onSaveResult, onNavigate }) {
         plan: { type: "hajj", targetAmount: estimasiBiayaJemaah, monthlyAmount: budgetBulanan, timeframe: tahunMenuju, preparedAssets: dp, targetYear: targetBerangkat },
       })}
       onNavigate={onNavigate}
+      nextSteps={[
+        sisaDana <= 0
+          ? (isId ? "Dana yang ada sudah menutup estimasi biaya jemaah. Simpan di rekening terpisah supaya tidak terpakai." : "Your funds already cover the estimated pilgrim cost. Keep them in a separate account so they aren't spent.")
+          : totalBulan > 0
+            ? (isId ? <>Sisihkan <b>Rp {formatIDR(Math.round(budgetBulanan))}/bulan</b> sampai {targetBerangkat} di rekening atau instrumen syariah khusus haji.</> : <>Set aside <b>Rp {formatIDR(Math.round(budgetBulanan))}/month</b> until {targetBerangkat} in a dedicated sharia account or instrument.</>)
+            : (isId ? <>Keberangkatan tahun ini: masih kurang <b>Rp {formatIDR(Math.round(sisaDana))}</b>.</> : <>Departing this year: still <b>Rp {formatIDR(Math.round(sisaDana))}</b> short.</>),
+        isId ? "Cek ulang biaya acuan setiap tahun saat biaya baru diumumkan, lalu perbarui angkanya di sini." : "Check the reference cost each year when new fees are announced, then update it here.",
+      ]}
       primaryResults={[{label:isId?"TOTAL BIAYA HAJI (SETELAH INFLASI)":"TOTAL HAJJ COST (AFTER INFLATION)",value:formatIDR(Math.round(totalBiayaDenganInflasi)),sub:isId?"Sebelum bantuan / subsidi":"Before assistance / subsidy"},{label:isId?"TABUNGAN BULANAN":"MONTHLY SAVING",value:formatIDR(Math.round(budgetBulanan)),sub:isId?"Budget hingga tahun keberangkatan":"Budget until departure year"}]}
       calcId="haji"
       relatedId={null}
