@@ -715,9 +715,12 @@ function InvestCalc({ onSaveResult, onNavigate }) {
     <CalcLayout
       inputs={
         <>
+          <FormStep n={1} title={isId ? "Modal & setoran" : "Capital & contributions"} desc={isId ? "Uang yang sudah diinvestasikan dan rencana setoran rutin." : "What you've invested so far and your regular deposit plan."}>
           <NumberInput label={isId ? "Total investasi saat ini" : "Current investment"} prefix="Rp" value={starting} onChange={setStarting} step={5000000} />
           <NumberInput label={isId ? "Setoran bulanan" : "Monthly contribution"} prefix="Rp" value={monthly} onChange={setMonthly} step={250000} />
           <Slider label={isId ? "Jangka waktu" : "Time horizon"} value={safeYears} onChange={setYears} min={1} max={30} step={1} format={(v) => isId ? v + " tahun" : v + " years"} />
+          </FormStep>
+          <FormStep n={2} title={isId ? "Alokasi aset" : "Asset allocation"} desc={isId ? "Return dihitung dari bobot tiap instrumen." : "The return is calculated from each instrument's weight."}>
           <div style={{ display: "grid", gap: 6 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <span style={{ fontSize: 12, fontWeight: 600, color: "rgb(var(--c-forest-800))" }}>{isId ? "Return (rata-rata tertimbang)" : "Return (weighted average)"}</span>
@@ -770,6 +773,7 @@ function InvestCalc({ onSaveResult, onNavigate }) {
               <strong style={{ fontSize: 12, color: "rgb(var(--c-accent-text))", whiteSpace: "nowrap" }}>{formatPercent(weightedReturn)}/{isId ? "tahun" : "year"}</strong>
             </div>
           </Card>
+          </FormStep>
         </>
       }
       results={
@@ -818,6 +822,12 @@ function InvestCalc({ onSaveResult, onNavigate }) {
         plan: { type: "investment", targetAmount: finalValue, monthlyAmount: safeMonthly, timeframe: safeYears, preparedAssets: safeStarting },
       })}
       onNavigate={onNavigate}
+      nextSteps={[
+        totalWeight !== 100 ? (isId ? `Total bobot alokasi masih ${formatPercent(totalWeight, 0)}. Rapikan ke 100% supaya return rata-ratanya tepat.` : `Allocation weights add up to ${formatPercent(totalWeight, 0)}. Bring them to 100% so the average return is right.`) : null,
+        safeMonthly > 0 ? (isId ? <>Atur setoran otomatis <b>Rp {formatIDR(Math.round(safeMonthly))}/bulan</b> di tanggal gajian supaya konsisten.</> : <>Set up an automatic <b>Rp {formatIDR(Math.round(safeMonthly))}/month</b> deposit on payday to stay consistent.</>) : (isId ? "Coba isi setoran bulanan untuk melihat efek menabung rutin." : "Try a monthly contribution to see the effect of regular saving."),
+        isId ? <>Dari estimasi Rp {formatIDR(Math.round(finalValue))}, <b>Rp {formatIDR(Math.round(totalContributed))}</b> adalah setoranmu sendiri; sisanya potensi hasil investasi yang tidak dijamin.</> : <>Of the estimated Rp {formatIDR(Math.round(finalValue))}, <b>Rp {formatIDR(Math.round(totalContributed))}</b> is your own money; the rest is potential, unguaranteed return.</>,
+        isId ? "Cocokkan alokasi dengan profil risiko dan jangka waktumu, lalu tinjau setahun sekali." : "Match the allocation to your risk profile and time horizon, and review it once a year.",
+      ]}
       primaryResults={[{label:isId?"ESTIMASI NILAI INVESTASI":"ESTIMATED INVESTMENT VALUE",value:formatIDR(Math.round(finalValue)),sub:(isId?"Dalam ":"In ")+safeYears+(isId?" tahun":" years")},{label:isId?"SETORAN BULANAN":"MONTHLY CONTRIBUTION",value:formatIDR(Math.round(safeMonthly)),sub:(isId?"Total setoran ":"Total contributions ")+formatIDR(Math.round(totalContributed))}]}
       calcId="invest"
       relatedId="invest"
@@ -904,16 +914,22 @@ function InsuranceCalc({ onSaveResult, onNavigate }) {
   const inputLabel = (label, auto, onEdit) => <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><span>{label}</span>{auto && <span style={chipStyle("ok")}>{isId ? "otomatis dari " + (label === (isId ? "Utang tersisa" : "Outstanding debt") ? "Checkup" : "Goals") : "auto from " + (label === (isId ? "Utang tersisa" : "Outstanding debt") ? "Checkup" : "Goals")}</span>}</div>;
   const choiceStyle = (active) => ({ flex: 1, border: "1px solid rgb(var(--c-border))", borderRadius: 10, padding: "10px 12px", background: active ? "rgb(var(--c-accent))" : "rgb(var(--c-surface))", color: active ? "rgb(var(--c-accent-ink))" : "rgb(var(--c-charcoal))", fontWeight: 700, cursor: "pointer" });
   return <CalcLayout
-    inputs={<div style={{ display: "grid", gap: 10, minWidth: 0 }}>
+    inputs={<div style={{ display: "grid", gap: 16, minWidth: 0 }}>
+      <FormStep n={1} title={isId ? "Penghasilan & pengeluaran" : "Income & expenses"} desc={isId ? "Yang perlu digantikan jika terjadi risiko." : "What would need replacing if something happens."}>
       <NumberInput label={isId ? "Penghasilan / bulan" : "Income / month"} prefix="Rp" value={income} onChange={setIncome} step={500000}/>
-      <NumberInput label={inputLabel(isId ? "Utang tersisa" : "Outstanding debt", debtAuto)} prefix="Rp" value={debt} onChange={(v) => { setDebt(v); setDebtAuto(false); }} step={10000000}/>
-      <NumberInput label={inputLabel(isId ? "Dana pendidikan & tujuan keluarga" : "Education & family goals fund", goalsAuto)} prefix="Rp" value={goals} onChange={(v) => { setGoals(v); setGoalsAuto(false); }} step={10000000}/>
       <NumberInput label={isId ? "Pengeluaran bulanan keluarga" : "Family monthly expenses"} prefix="Rp" value={expenses} onChange={setExpenses} step={500000}/>
-      <NumberInput label={isId ? "Santunan jiwa terpasang" : "Life cover in force"} prefix="Rp" value={lifeCover} onChange={setLifeCover} step={50000000}/>
-      <NumberInput label={isId ? "Santunan sakit kritis terpasang" : "Critical illness cover in force"} prefix="Rp" value={criticalCover} onChange={setCriticalCover} step={25000000}/>
-      <NumberInput label={isId ? "Premi / bulan terpasang" : "Premium / month in force"} prefix="Rp" value={premium} onChange={setPremium} step={100000}/>
+      </FormStep>
+      <FormStep n={2} title={isId ? "Kewajiban yang harus tetap jalan" : "Obligations that must continue"} desc={isId ? "Terisi otomatis dari kalkulator lain jika sudah dihitung." : "Filled in from other calculators if you've used them."}>
+      <NumberInput label={inputLabel(isId ? "Utang tersisa" : "Outstanding debt", debtAuto)} prefix="Rp" value={debt} onChange={(v) => { setDebt(v); setDebtAuto(false); }} step={10000000}/>
+      <NumberInput label={inputLabel(isId ? "Dana pendidikan & tujuan keluarga" : "Education & family goals fund", goalsAuto)} help={isId ? "Total target yang harus tetap tercapai walau pencari nafkah tidak ada, mis. dana pendidikan anak." : "Goals that must still be reached even without the breadwinner, e.g. children's education."} prefix="Rp" value={goals} onChange={(v) => { setGoals(v); setGoalsAuto(false); }} step={10000000}/>
+      </FormStep>
+      <FormStep n={3} title={isId ? "Proteksi yang sudah kamu punya" : "Protection you already have"} desc={isId ? "Lihat di polis. Isi 0 kalau belum punya." : "Check your policies. Enter 0 if you have none."}>
+      <NumberInput label={isId ? "Santunan jiwa terpasang" : "Life cover in force"} help={isId ? "Uang pertanggungan (UP) asuransi jiwa: uang yang dibayarkan ke ahli waris jika tertanggung meninggal dunia. Lihat di polis." : "Life insurance sum assured: the amount paid to beneficiaries if the insured dies. Check your policy."} prefix="Rp" value={lifeCover} onChange={setLifeCover} step={50000000}/>
+      <NumberInput label={isId ? "Santunan sakit kritis terpasang" : "Critical illness cover in force"} help={isId ? "Santunan tunai saat didiagnosis penyakit kritis yang tercantum di polis (mis. kanker, stroke, serangan jantung)." : "A cash benefit paid on diagnosis of a critical illness listed in the policy (e.g. cancer, stroke, heart attack)."} prefix="Rp" value={criticalCover} onChange={setCriticalCover} step={25000000}/>
+      <NumberInput label={isId ? "Premi / bulan terpasang" : "Premium / month in force"} help={isId ? "Total premi semua polis per bulan (jiwa, sakit kritis, kesehatan)." : "Total monthly premium across all policies (life, critical illness, health)."} prefix="Rp" value={premium} onChange={setPremium} step={100000}/>
       <div><div style={{ fontSize: 12, fontWeight: 600, color: "rgb(var(--c-charcoal))", marginBottom: 7 }}>{isId ? "Asuransi kesehatan rawat inap" : "Inpatient health insurance"}</div><div style={{ display: "flex", gap: 8 }}><button type="button" aria-pressed={hasHealth} onClick={() => setHasHealth(true)} style={choiceStyle(hasHealth)}>{isId ? "Ada" : "Yes"}</button><button type="button" aria-pressed={!hasHealth} onClick={() => setHasHealth(false)} style={choiceStyle(!hasHealth)}>{isId ? "Tidak ada" : "None"}</button></div></div>
-      {hasHealth && <NumberInput label={isId ? "Limit tahunan" : "Annual limit"} prefix="Rp" value={healthLimit} onChange={setHealthLimit} step={50000000}/>}
+      {hasHealth && <NumberInput label={isId ? "Limit tahunan" : "Annual limit"} help={isId ? "Batas maksimal biaya rawat inap yang ditanggung polis dalam satu tahun." : "The maximum inpatient cost your policy covers in a year."} prefix="Rp" value={healthLimit} onChange={setHealthLimit} step={50000000}/>}
+      </FormStep>
     </div>}
     results={<div style={{ display: "grid", gap: 10, minWidth: 0 }}>
       <ResultTile label={isId ? "Gap proteksi (jiwa + sakit kritis)" : "Protection gap (life + critical illness)"} value={fmtShort(gapTotal)} sub={isId ? "Masuk ke skor Proteksi di Financial Checkup" : "Feeds the Protection score in Financial Check-Up"}/>
@@ -942,6 +958,15 @@ function InsuranceCalc({ onSaveResult, onNavigate }) {
       <a href="https://www.wealthplanner.id/konsultasiasuransi" target="_blank" rel="noopener" style={{ display: "block", width: "100%", boxSizing: "border-box", background: "rgb(var(--c-accent))", color: "rgb(var(--c-accent-ink))", borderRadius: 10, padding: "12px 14px", fontSize: 13, fontWeight: 700, textAlign: "center", textDecoration: "none" }}>{isId ? "Konsultasikan Rencana" : "Consult Your Plan"}</a>
     </div>}
     onSave={() => onSaveResult({ id: "insurance", title: isId ? "Kebutuhan Asuransi" : "Insurance Needs", value: fmtShort(gapTotal) + " gap", plan: { type: "income_protection", targetAmount: gapTotal, income: nIncome, timeframe: 5, preparedAssets: nLife + nCritical } })}
+    nextSteps={(() => {
+      const tips = [];
+      if (shortLife > 0) tips.push(isId ? <>Tambah uang pertanggungan jiwa sekitar <b>{fmtShort(shortLife)}</b> agar kebutuhan keluarga tertutup.</> : <>Add about <b>{fmtShort(shortLife)}</b> of life cover so the family's needs are met.</>);
+      if (shortCritical > 0) tips.push(isId ? <>Tambah santunan sakit kritis sekitar <b>{fmtShort(shortCritical)}</b> (3 tahun penghasilan).</> : <>Add about <b>{fmtShort(shortCritical)}</b> of critical illness cover (3 years of income).</>);
+      if (!hasHealth) tips.push(isId ? "Pastikan ada asuransi kesehatan rawat inap, minimal BPJS Kesehatan yang aktif." : "Make sure you have inpatient health cover, at least an active BPJS Kesehatan.");
+      if (nPremium > 0 && premiumPct > 10) tips.push(isId ? `Premi sekarang ${premiumPct.toLocaleString("id-ID", { maximumFractionDigits: 1 })}% dari penghasilan, di atas patokan 7–10%. Tinjau ulang polis yang tumpang tindih.` : `Premiums are ${premiumPct.toLocaleString("en-US", { maximumFractionDigits: 1 })}% of income, above the 7–10% benchmark. Review overlapping policies.`);
+      if (!tips.length) tips.push(isId ? "Proteksimu sudah memenuhi patokan. Tinjau ulang setiap ada perubahan besar: menikah, punya anak, atau ambil KPR." : "Your cover meets the benchmarks. Review it after big life changes: marriage, a child, or a mortgage.");
+      return tips.slice(0, 3);
+    })()}
     onNavigate={onNavigate} primaryResults={[{label:isId?"TOTAL UANG PERTANGGUNGAN IDEAL":"IDEAL LIFE COVERAGE",value:fmtShort(needLife),sub:isId?"Kebutuhan proteksi jiwa":"Life protection need"},{label:isId?"PREMI PER BULAN":"PREMIUM PER MONTH",value:fmtShort(nPremium),sub:nIncome>0?(isId?premiumPct.toLocaleString("id-ID",{maximumFractionDigits:1})+"% dari income":premiumPct.toLocaleString("en-US",{maximumFractionDigits:1})+"% of income"):"-"}]}
       calcId="insurance" relatedId="insurance"
   />;
@@ -1727,6 +1752,11 @@ function WarisanCalc({ onSaveResult, onNavigate }) {
 
   return (
     <CalcLayout
+      nextSteps={[
+        kurangTarget > 0 ? <>Harta bersih masih kurang <b>Rp {formatIDR(Math.round(kurangTarget))}</b> dari target. Asuransi jiwa bisa menutup kekurangan ini.</> : "Harta bersih sudah mencapai target warisan.",
+        "Simpan daftar aset dan utang di satu tempat agar keluarga mudah mengurusnya.",
+        modeWarisan === "syariah" ? "Untuk kasus lebih lengkap (saudara, kakek/nenek, wasiat), konsultasikan ke ahli faraidh atau Pengadilan Agama." : "Pembagian ke tiap ahli waris (faraidh) hanya ditampilkan pada mode Syariah.",
+      ]}
       primaryResults={[{label:isId?"TOTAL HARTA YANG DIBAGI":"TOTAL ESTATE TO DISTRIBUTE",value:formatIDR(Math.round(Math.max(0,hartaBersih))),sub:"Aset "+formatIDR(totalAset)+" − Hutang "+formatIDR(hutang)+" − Pemakaman "+formatIDR(biayaPemakaman)}]}
       calcId="warisan"
       onNavigate={onNavigate}
@@ -1740,16 +1770,22 @@ function WarisanCalc({ onSaveResult, onNavigate }) {
       })}
       inputs={
         <>
+          <FormStep n={1} title="Metode pembagian" help="Faraidh: pembagian warisan menurut hukum Islam, dengan bagian yang sudah ditentukan untuk tiap ahli waris. Umum: hanya menghitung harta bersih dan kecukupannya terhadap target.">
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" onClick={() => setModeWarisan("umum")} style={modeBtn(modeWarisan === "umum")}>Umum</button>
             <button type="button" onClick={() => setModeWarisan("syariah")} style={modeBtn(modeWarisan === "syariah")}>Syariah (Faraidh)</button>
           </div>
+          </FormStep>
+          <FormStep n={2} title="Harta yang ditinggalkan" desc="Utang dan biaya dibayar lebih dulu sebelum harta dibagi.">
           <NumberInput label="Total Aset" prefix="Rp" value={totalAset} onChange={setTotalAset} step={50000000} />
           <NumberInput label="Hutang" prefix="Rp" value={hutang} onChange={setHutang} step={10000000} />
-          <NumberInput label="Biaya Pemakaman & Kewajiban" prefix="Rp" value={biayaPemakaman} onChange={setBiayaPemakaman} step={5000000} />
+          <NumberInput label="Biaya Pemakaman & Kewajiban" help="Biaya pengurusan jenazah dan kewajiban lain yang harus diselesaikan lebih dulu sebelum harta dibagi ke ahli waris." prefix="Rp" value={biayaPemakaman} onChange={setBiayaPemakaman} step={5000000} />
+          </FormStep>
+          <FormStep n={3} title="Target warisan">
           <NumberInput label="Target Warisan" prefix="Rp" value={targetWarisan} onChange={setTargetWarisan} step={50000000} hint="Target digunakan untuk melihat kecukupan harta bersih." />
+          </FormStep>
           {modeWarisan === "syariah" && (
-            <>
+            <FormStep n={4} title="Ahli waris yang masih hidup" desc="Kalkulator ini mencakup pasangan, anak, ayah, dan ibu.">
               <div>
                 <div style={{ fontSize: 12, fontWeight: 600, color: "rgb(var(--c-forest-800))", marginBottom: 7 }}>Jenis Kelamin Pewaris</div>
                 <div style={{ display: "flex", gap: 8 }}>
@@ -1777,7 +1813,7 @@ function WarisanCalc({ onSaveResult, onNavigate }) {
                   <input type="checkbox" checked={ibuHidup} onChange={(e) => setIbuHidup(e.target.checked)} style={{ width: 16, height: 16 }} /> Ibu masih hidup
                 </label>
               </div>
-            </>
+            </FormStep>
           )}
         </>
       }
@@ -1950,11 +1986,14 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
 
   return <CalcLayout
     inputs={<>
+      <FormStep n={1} title={isId ? "Mau hitung apa?" : "What do you want to calculate?"}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
         {tabButton("income", isId ? "Zakat Penghasilan" : "Income Zakat")}
         {tabButton("maal", isId ? "Zakat Maal" : "Wealth Zakat (Zakat Maal)")}
         {tabButton("waqf", isId ? "Wakaf" : "Waqf")}
       </div>
+      </FormStep>
+      <FormStep n={2} title={tab === "income" ? (isId ? "Penghasilan bulanan" : "Monthly income") : tab === "maal" ? (isId ? "Harta yang sudah tersimpan 1 tahun (haul)" : "Wealth held for one year (haul)") : (isId ? "Rencana wakaf uang" : "Cash waqf plan")} help={tab === "maal" ? (isId ? "Haul: harta sudah dimiliki penuh selama satu tahun hijriah. Zakat maal wajib bila harta bersih mencapai nisab dan sudah haul." : "Haul: wealth fully owned for one lunar (hijri) year. Zakat maal is due once net wealth reaches the nisab and has completed a haul.") : tab === "waqf" ? (isId ? "Wakaf uang: menyerahkan uang untuk dikelola nazhir (pengelola wakaf) dan hasilnya dimanfaatkan untuk kepentingan umum, sementara pokoknya tetap terjaga." : "Cash waqf: money handed to a nazhir (waqf manager) to be managed so its proceeds serve the public while the principal is preserved.") : undefined}>
       {tab === "income" && <>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 7 }}>
@@ -1969,8 +2008,6 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
           <button type="button" aria-pressed={basis === "net"} onClick={() => setBasis("net")} style={{ padding: 9, borderRadius: 10, border: basis === "net" ? "1px solid rgb(var(--c-accent))" : "1px solid rgb(var(--c-border))", background: basis === "net" ? "rgb(var(--c-accent))" : "rgb(var(--c-surface))", color: basis === "net" ? "rgb(var(--c-accent-ink))" : "rgb(var(--c-charcoal))", font: "inherit", fontSize: 12, fontWeight: 700 }}>{isId ? "Netto" : "Net"}</button>
         </div>
         {basis === "net" && <NumberInput label={isId ? "Kebutuhan pokok / bulan" : "Basic needs / month"} prefix="Rp" value={basicNeeds} onChange={setBasicNeeds} step={500000} />}
-        <NumberInput label={isId ? "Harga emas per gram" : "Gold price per gram"} prefix="Rp" value={goldPrice} onChange={setGoldPrice} step={50000} hint={isId ? "Contoh, isi harga emas terkini. Nisab = 85 gram emas." : "Example; enter the current gold price. Nisab = 85 grams of gold."} />
-        <Slider label={isId ? "Tarif zakat" : "Zakat rate"} value={rate} onChange={setRate} min={0} max={10} step={0.5} format={pct} />
       </>}
       {tab === "maal" && <>
         <NumberInput label={isId ? "Tabungan & kas" : "Savings & cash"} prefix="Rp" value={savings} onChange={setSavings} step={1000000} />
@@ -1985,12 +2022,21 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
           {showDebtInfo && <div style={{ ...infoBoxStyle, marginBottom: 9 }}>{isId ? "Utang yang harus dibayar dalam waktu dekat. Sebagian ulama membolehkannya dikurangkan dari total harta sebelum dihitung zakat." : "Debts payable in the near future. Some scholars allow these to be deducted from total assets before calculating zakat."}</div>}
           <NumberInput label="" prefix="Rp" value={debts} onChange={setDebts} step={1000000} />
         </div>
-        <NumberInput label={isId ? "Harga emas per gram" : "Gold price per gram"} prefix="Rp" value={goldPrice} onChange={setGoldPrice} step={50000} hint={isId ? "Nisab = 85 gram emas." : "Nisab = 85 grams of gold."} />
       </>}
       {tab === "waqf" && <>
         <NumberInput label={isId ? "Target wakaf uang" : "Cash waqf target"} prefix="Rp" value={waqfTarget} onChange={setWaqfTarget} step={1000000} />
         <NumberInput label={isId ? "Rencana cicilan wakaf / bulan" : "Planned waqf installment / month"} prefix="Rp" value={waqfInstallment} onChange={setWaqfInstallment} step={50000} />
       </>}
+      </FormStep>
+      {tab !== "waqf" && <FormStep n={3} title={isId ? "Nisab" : "Nisab"} help={isId ? "Nisab = batas minimal harta yang wajib dizakati. Kalkulator ini memakai 85 gram emas × harga emas per gram (per tahun); untuk zakat penghasilan dibagi 12 per bulan. BAZNAS menetapkan angka nisab rupiah setiap tahun, cek di baznas.go.id." : "Nisab = the minimum wealth on which zakat is due. This calculator uses 85 grams of gold × the gold price per gram (per year); for income zakat it is divided by 12 per month. BAZNAS sets the rupiah nisab each year; check baznas.go.id."}>
+      {tab === "income" && <>
+        <NumberInput label={isId ? "Harga emas per gram" : "Gold price per gram"} prefix="Rp" value={goldPrice} onChange={setGoldPrice} step={50000} hint={isId ? "Contoh, isi harga emas terkini. Nisab = 85 gram emas." : "Example; enter the current gold price. Nisab = 85 grams of gold."} />
+        <Slider label={isId ? "Tarif zakat" : "Zakat rate"} help={isId ? "Tarif zakat penghasilan yang umum dipakai adalah 2,5%." : "The commonly used income zakat rate is 2.5%."} value={rate} onChange={setRate} min={0} max={10} step={0.5} format={pct} />
+      </>}
+      {tab === "maal" && <>
+        <NumberInput label={isId ? "Harga emas per gram" : "Gold price per gram"} prefix="Rp" value={goldPrice} onChange={setGoldPrice} step={50000} hint={isId ? "Nisab = 85 gram emas." : "Nisab = 85 grams of gold."} />
+      </>}
+      </FormStep>}
     </>}
     results={<div style={{ display: "grid", gap: 10, minWidth: 0 }}>
       {tab === "income" && <>
@@ -2036,7 +2082,21 @@ function ZakatCalc({ onSaveResult, onNavigate }) {
     </div>}
     onSave={() => onSaveResult({ id: "zakat", title: isId ? "Zakat dan Wakaf" : "Zakat and Waqf", value: saveValue, plan: null })}
     onNavigate={onNavigate}
-    primaryResults={tab==="income"?([{label:isId?"ZAKAT PER TAHUN":"ANNUAL INCOME ZAKAT",value:fmt(annualZakat),sub:incomeBasis>=monthlyNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"ZAKAT PER BULAN":"MONTHLY INCOME ZAKAT",value:fmt(monthlyZakat),sub:isId?"Dasar perhitungan penghasilan":"Based on income"}]):tab==="maal"?([{label:isId?"ZAKAT MAAL":"WEALTH ZAKAT",value:fmt(maalZakat),sub:netWealth>=maalNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"SETARA PER BULAN":"MONTHLY EQUIVALENT",value:fmt(maalZakat/12),sub:isId?"Zakat maal dibayar setahun sekali":"Wealth zakat is paid annually"}]):([{label:isId?"TARGET WAKAF":"WAQF TARGET",value:fmt(waqfTarget),sub:waqfMonths?(waqfMonths+(isId?" bulan cicilan":" months of installments")):(isId?"Isi target dan cicilan":"Enter target and installment")},{label:isId?"CICILAN PER BULAN":"MONTHLY INSTALLMENT",value:fmt(waqfInstallment),sub:isId?"Wakaf rutin":"Planned waqf installment"}])}
+    primaryResults={tab==="income"?([{label:isId?"ZAKAT PER TAHUN":"ANNUAL INCOME ZAKAT",value:fmt(annualZakat),sub:incomeBasis>=monthlyNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"ZAKAT PER BULAN":"MONTHLY INCOME ZAKAT",value:fmt(monthlyZakat),sub:isId?"Dasar perhitungan penghasilan":"Based on income"}]):tab==="maal"?([{label:isId?"ZAKAT MAAL":"WEALTH ZAKAT",value:fmt(maalZakat),sub:netWealth>=maalNisab?(isId?"Sudah mencapai nisab":"Above nisab"):(isId?"Belum mencapai nisab":"Below nisab")},{label:isId?"SETARA PER BULAN":"MONTHLY EQUIVALENT",value:fmt(maalZakat/12),sub:isId?"Zakat maal dibayar setahun sekali":"Wealth zakat is paid annually"}]):([{label:isId?"TARGET WAKAF":"WAQF TARGET",value:fmt(waqfTarget),sub:waqfMonths?(waqfMonths+(isId?" bulan cicilan":" months of installments")):(isId?"Isi target dan cicilan":"Enter target and installment")},{label:isId?"CICILAN PER BULAN":"MONTHLY INSTALLMENT",value:fmt(waqfInstallment),sub:isId?"Wakaf rutin":"Planned waqf installment"}].concat(waqfMonths>0?[{label:isId?"Perkiraan target tercapai":"Estimated completion",value:monthFromNow(waqfMonths,isId),sub:isId?"Dihitung dari bulan ini":"Counted from this month"}]:[]))}
+    nextSteps={tab === "income"
+      ? (monthlyZakat > 0
+        ? [isId ? <>Salurkan <b>Rp {fmt(monthlyZakat)}/bulan</b> lewat BAZNAS atau LAZ resmi supaya mendapat bukti setor zakat.</> : <>Pay <b>Rp {fmt(monthlyZakat)}/month</b> through BAZNAS or an official LAZ to get a zakat receipt.</>,
+           isId ? "Simpan bukti setor: zakat yang dibayar ke lembaga zakat resmi dapat menjadi pengurang penghasilan bruto saat lapor SPT." : "Keep the receipts: zakat paid to an official zakat body can be deducted from gross income in your tax return."]
+        : [isId ? <>Penghasilan belum mencapai nisab bulanan <b>Rp {fmt(monthlyNisab)}</b>, jadi belum wajib zakat penghasilan. Infak dan sedekah tetap bisa kapan saja.</> : <>Income is below the monthly nisab of <b>Rp {fmt(monthlyNisab)}</b>, so income zakat isn't due yet. You can still give charity anytime.</>])
+      : tab === "maal"
+        ? (maalZakat > 0
+          ? [isId ? <>Bayar zakat maal <b>Rp {fmt(maalZakat)}</b> saat haul (1 tahun hijriah) tercapai, lewat BAZNAS atau LAZ resmi.</> : <>Pay <b>Rp {fmt(maalZakat)}</b> of zakat maal when the haul (one hijri year) is complete, through BAZNAS or an official LAZ.</>,
+             isId ? "Catat tanggal haul-mu di Kalender supaya tidak terlewat tahun depan." : "Note your haul date in the Calendar so you don't miss it next year."]
+          : [isId ? <>Harta bersih masih kurang <b>Rp {fmt(Math.max(0, maalNisab - netWealth))}</b> dari nisab, jadi belum wajib zakat maal.</> : <>Net wealth is <b>Rp {fmt(Math.max(0, maalNisab - netWealth))}</b> below the nisab, so zakat maal isn't due yet.</>])
+        : (waqfMonths > 0
+          ? [isId ? <>Dengan <b>Rp {fmt(waqfInstallment)}/bulan</b>, target wakaf tercapai sekitar <b>{monthFromNow(waqfMonths, true)}</b>.</> : <>At <b>Rp {fmt(waqfInstallment)}/month</b>, your waqf target is reached around <b>{monthFromNow(waqfMonths, false)}</b>.</>,
+             isId ? "Salurkan lewat nazhir wakaf uang yang terdaftar di Badan Wakaf Indonesia (BWI)." : "Give through a cash-waqf nazhir registered with Badan Wakaf Indonesia (BWI)."]
+          : [isId ? "Isi target dan cicilan per bulan untuk melihat kapan target wakaf tercapai." : "Enter a target and monthly installment to see when your waqf target is reached."])}
       calcId="zakat"
     relatedId={null}
   />;
