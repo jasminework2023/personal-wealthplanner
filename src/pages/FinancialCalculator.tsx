@@ -504,10 +504,10 @@ function RumahCalc({ onSaveResult, onNavigate }) {
   const effectiveTenor=kprMode==="existing"?Math.max(1,Number(remainingYears||1)):Math.max(1,Number(tenor||1)); const months=effectiveTenor*12;
   const monthlyPaymentFor=(principal,rate,n)=>{if(principal<=0||n<=0)return 0;const r=rate/100/12;return r===0?principal/n:principal*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1)};
   const balanceAfterPayments=(principal,rate,payment,n)=>{if(principal<=0||n<=0)return principal;const r=rate/100/12;if(r===0)return Math.max(0,principal-payment*n);return Math.max(0,principal*Math.pow(1+r,n)-payment*((Math.pow(1+r,n)-1)/r));};
-  let monthlyPayment=0,totalPaid=0,totalInterest=0,schedule=[];
+  let monthlyPayment=0,totalPaid=0,totalInterest=0,fixedPeriodInterest=0,schedule=[];
   const monthlyPayments=[];
   if(kprMode==="existing") { monthlyPayment=currentInstallment>0?currentInstallment:monthlyPaymentFor(safeLoan,currentRate,months); let balance=safeLoan; for(let m=1;m<=months;m++){const mr=currentRate/100/12;const interest=mr>0?balance*mr:0;let principal=Math.max(0,monthlyPayment-interest);if(m===months||principal>balance)principal=balance;const actual=principal+interest;monthlyPayments.push(actual);balance=Math.max(0,balance-principal);totalPaid+=actual;totalInterest+=interest;if(m===1||m===12||m===60||m===120||m===months)schedule.push({month:m,label:m%12===0?`${isId?"Tahun":"Year"} ${m/12}`:`${isId?"Bulan":"Month"} ${m}`,rate:currentRate,payment:actual,principal,interest,balance});} }
-  else if(financingType==="conventional") {const fixedMonths=Math.min(months,Math.max(0,Number(fixedYears||0)*12));const initialRate=fixedMonths>0?fixedRate:floatingRate;const initialPayment=monthlyPaymentFor(safeLoan,initialRate,months);let balance=safeLoan,currentPayment=initialPayment;for(let m=1;m<=months;m++){const fixed=fixedMonths>0&&m<=fixedMonths;const rate=fixed?fixedRate:floatingRate;if(!fixed&&m===fixedMonths+1)currentPayment=monthlyPaymentFor(balance,floatingRate,months-m+1);const mr=rate/100/12;const interest=mr>0?balance*mr:0;let principal=currentPayment-interest;if(m===months||principal>balance)principal=balance;const actual=principal+interest;monthlyPayments.push(actual);balance=Math.max(0,balance-principal);totalPaid+=actual;totalInterest+=interest;if(m===1||m===12||m===60||m===120||m===180||m===months)schedule.push({month:m,label:m%12===0?`${isId?"Tahun":"Year"} ${m/12}`:`${isId?"Bulan":"Month"} ${m}`,rate,payment:actual,principal,interest,balance});}monthlyPayment=initialPayment;}
+  else if(financingType==="conventional") {const fixedMonths=Math.min(months,Math.max(0,Number(fixedYears||0)*12));const initialRate=fixedMonths>0?fixedRate:floatingRate;const initialPayment=monthlyPaymentFor(safeLoan,initialRate,months);let balance=safeLoan,currentPayment=initialPayment;for(let m=1;m<=months;m++){const fixed=fixedMonths>0&&m<=fixedMonths;const rate=fixed?fixedRate:floatingRate;if(!fixed&&m===fixedMonths+1)currentPayment=monthlyPaymentFor(balance,floatingRate,months-m+1);const mr=rate/100/12;const interest=mr>0?balance*mr:0;let principal=currentPayment-interest;if(m===months||principal>balance)principal=balance;const actual=principal+interest;monthlyPayments.push(actual);balance=Math.max(0,balance-principal);totalPaid+=actual;totalInterest+=interest;if(fixed)fixedPeriodInterest+=interest;if(m===1||m===12||m===60||m===120||m===180||m===months)schedule.push({month:m,label:m%12===0?`${isId?"Tahun":"Year"} ${m/12}`:`${isId?"Bulan":"Month"} ${m}`,rate,payment:actual,principal,interest,balance});}monthlyPayment=initialPayment;}
   else {const margin=safeLoan*(syariahMargin/100)*effectiveTenor;const selling=safeLoan+margin;monthlyPayment=selling/months;totalPaid=selling;totalInterest=margin;for(let m=1;m<=months;m++)monthlyPayments.push(monthlyPayment);schedule=[1,12,60,120,months].filter((m,i,a)=>m>0&&m<=months&&a.indexOf(m)===i).map(m=>({month:m,label:m%12===0?`${isId?"Tahun":"Year"} ${m/12}`:`${isId?"Bulan":"Month"} ${m}`,rate:syariahMargin,payment:monthlyPayment,principal:safeLoan/months,interest:margin/months,balance:Math.max(0,selling-monthlyPayment*m)}));}
   const fixedPayment=kprMode==="existing"?monthlyPayment:financingType==="conventional"?monthlyPaymentFor(safeLoan,(fixedYears>0?fixedRate:floatingRate),months):monthlyPayment;
   const fixedMonths=Math.min(months,Math.max(0,Number(fixedYears||0)*12));const remainingAfterFixed=Math.max(0,months-fixedMonths);const balanceAfterFixed=financingType==="conventional"&&fixedMonths>0?balanceAfterPayments(safeLoan,fixedRate,fixedPayment,fixedMonths):safeLoan;const floatingPayment=financingType==="conventional"&&remainingAfterFixed>0?monthlyPaymentFor(balanceAfterFixed,floatingRate,remainingAfterFixed):fixedPayment;
@@ -563,6 +563,26 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     <Slider label={isId?"Suku bunga saat ini":"Current interest rate"} value={currentRate} onChange={setCurrentRate} min={0} max={20} step={.25} format={v=>`${v}%/tahun`}/>
     <NumberInput label={isId?"Cicilan saat ini / bulan (opsional)":"Current monthly payment (optional)"} prefix="Rp" value={currentInstallment} onChange={setCurrentInstallment} step={100000}/>
   </FormStep>;
+  // Kartu hasil (gaya daftar). Semua angka dari perhitungan di atas; bunga tetap/mengambang = totalInterest yang dipisah per periode.
+  const rpTight=v=>"Rp"+formatIDR(Math.round(v));
+  const rateTxt=v=>String(v).replace(".",isId?",":".")+(isId?"%/tahun":"%/year");
+  const isConv=financingType==="conventional";
+  const hasRange=kprMode==="new"&&isConv&&fixedMonths>0&&remainingAfterFixed>0&&Math.round(floatingPayment)!==Math.round(fixedPayment);
+  const lowPay=Math.min(fixedPayment,floatingPayment),highPay=Math.max(fixedPayment,floatingPayment);
+  const interestPct=safeLoan>0?Math.round(totalInterest/safeLoan*100):0;
+  const kprHero=[
+    {label:isId?"Perkiraan cicilan per bulan":"Estimated monthly installment",value:hasRange?rpTight(lowPay)+"–"+rpTight(highPay):rpTight(monthlyPayment)},
+    ...(kprMode==="new"?[
+      {label:isId?"Harga properti":"Property price",value:rpTight(homePrice)},
+      {label:isId?"Uang muka":"Down payment",value:rpTight(downPayment)},
+    ]:[]),
+    {label:kprMode==="existing"?(isId?"Sisa pokok pinjaman":"Outstanding principal"):(isId?"Pokok pinjaman":"Loan principal"),value:rpTight(safeLoan)},
+    ...(kprMode==="new"&&isConv&&fixedMonths>0?[{label:(isId?"Bunga tetap":"Fixed interest")+" · "+fixedMonths+(isId?" bulan":" months")+" · "+rateTxt(fixedRate),value:rpTight(fixedPeriodInterest)}]:[]),
+    ...(kprMode==="new"&&isConv&&remainingAfterFixed>0?[{label:(isId?"Bunga mengambang":"Floating interest")+" · "+remainingAfterFixed+(isId?" bulan":" months")+" · "+rateTxt(floatingRate),value:rpTight(totalInterest-fixedPeriodInterest)}]:[]),
+    {label:(kprMode==="existing"||isConv?(isId?"Total bunga":"Total interest"):(isId?"Total margin":"Total margin"))+" · "+interestPct+(isId?"% dari pinjaman":"% of loan"),value:rpTight(totalInterest),strong:true},
+    {label:kprMode==="existing"||isConv?(isId?"Total angsuran pokok dan bunga":"Total principal and interest"):(isId?"Total angsuran pokok dan margin":"Total principal and margin"),value:rpTight(totalPaid)},
+    ...(incomeRatio===null?[]:[{label:(isId?"Porsi dari penghasilan":"Share of income")+" · "+affordLabel,value:pct1(incomeRatio)+"%"}]),
+  ];
   // Saran langkah berikutnya, dari angka yang sudah dihitung di atas.
   const n3 = kprMode==="new" ? 4 : 3;
   const kprNext = [
@@ -632,7 +652,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     <div style={{marginTop:16,padding:"12px 16px",background:"rgb(var(--c-cream))",borderRadius:14,fontSize:11,color:"rgb(var(--c-muted))",lineHeight:1.55}}> {isId?"Disclaimer: hasil adalah simulasi/estimasi edukatif, bukan penawaran pembiayaan. Biaya provisi, administrasi, asuransi, pajak, notaris, dan biaya lain belum diperhitungkan.":"Disclaimer: this is an educational estimate, not a financing offer. Provision, administration, insurance, tax, notary, and other costs are excluded."}</div>
     <div style={{marginTop:14,padding:12,borderRadius:14,background:"rgb(var(--c-forest-50))",color:"rgb(var(--c-forest-800))",fontSize:12,lineHeight:1.55}}><strong style={{display:"block",marginBottom:5}}>{isId?"Tahukah kamu?":"Did you know?"}</strong>{isId?"Pelunasan KPR tidak selalu otomatis menyelesaikan seluruh kewajiban ketika pencari nafkah meninggal. Siapkan strategi pelunasan KPR dan proteksi jiwa agar keluarga tetap punya pilihan untuk mempertahankan rumahnya.":"Paying off a mortgage is not always automatic when the primary earner dies. Plan for mortgage repayment and life protection so your family can retain the option to keep their home."}</div>
     <a href="https://www.wealthplanner.id/konsultasiasuransi" target="_blank" rel="noopener" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:12,minHeight:46,padding:"12px 16px",borderRadius:12,background:"rgb(var(--c-forest-800))",color:"rgb(var(--c-surface))",fontSize:13,fontWeight:800,textDecoration:"none"}}>{isId?"Konsultasikan Rencana":"Discuss Your Plan"} <ArrowRight size={16}/></a>
-  </>} onSave={()=>onSaveResult({id:"rumah",title:"KPR",value:`Rp ${formatIDR(Math.round(safeLoan))} · Rp ${formatIDR(Math.round(monthlyPayment))}/bln`,plan:{type:"home",targetAmount:kprMode==="existing"?safeLoan:homePrice,obligationAmount:safeLoan,monthlyAmount:monthlyPayment,timeframe:effectiveTenor,preparedAssets:kprMode==="new"?downPayment:0,financingType,kprMode,homePrice,downPayment,loanAmount,outstanding,remainingYears,currentRate,currentInstallment,fixedRate,fixedYears,floatingRate,tenor,syariahMargin,rentalPrice,annualRentIncrease,investmentReturn,annualHomeAppreciation}})} onNavigate={onNavigate} primaryResults={[{label:isId?"CICILAN BULANAN":"MONTHLY PAYMENT",value:"Rp "+formatIDR(Math.round(monthlyPayment)),sub:isId?"Cicilan awal / fixed":"Initial / fixed payment"},{label:isId?"TOTAL PEMBIAYAAN / PINJAMAN":"TOTAL LOAN / FINANCING",value:"Rp "+formatIDR(Math.round(safeLoan)),sub:kprMode==="existing"?(isId?"Pinjaman tersisa":"Outstanding loan"):(isId?"Pokok pembiayaan":"Financing principal")},{label:financingType==="conventional"?(isId?"TOTAL BUNGA DIBAYAR":"TOTAL INTEREST PAID"):(isId?"TOTAL MARGIN DIBAYAR":"TOTAL MARGIN PAID"),value:"Rp "+formatIDR(Math.round(totalInterest)),sub:kprMode==="existing"?(isId?"Dari sekarang sampai lunas":"From now until paid off"):(isId?"Selama ":"Over ")+effectiveTenor+(isId?" tahun":" years")},{label:isId?"TOTAL SELURUH PEMBAYARAN":"TOTAL OF ALL PAYMENTS",value:"Rp "+formatIDR(Math.round(totalPaid)),sub:financingType==="conventional"?(isId?"Pokok + bunga":"Principal + interest"):(isId?"Pokok + margin":"Principal + margin")}].concat(incomeRatio===null?[]:[{label:isId?"Porsi dari penghasilan":"Share of income",value:pct1(incomeRatio)+"% · "+affordLabel,sub:(isId?"Cicilan terberat Rp ":"Highest installment Rp ")+formatIDR(Math.round(peakPayment))}])}
+  </>} onSave={()=>onSaveResult({id:"rumah",title:"KPR",value:`Rp ${formatIDR(Math.round(safeLoan))} · Rp ${formatIDR(Math.round(monthlyPayment))}/bln`,plan:{type:"home",targetAmount:kprMode==="existing"?safeLoan:homePrice,obligationAmount:safeLoan,monthlyAmount:monthlyPayment,timeframe:effectiveTenor,preparedAssets:kprMode==="new"?downPayment:0,financingType,kprMode,homePrice,downPayment,loanAmount,outstanding,remainingYears,currentRate,currentInstallment,fixedRate,fixedYears,floatingRate,tenor,syariahMargin,rentalPrice,annualRentIncrease,investmentReturn,annualHomeAppreciation}})} onNavigate={onNavigate} heroVariant="list" primaryResults={kprHero}
       calcId="rumah" relatedId="kpr"/>;
 }
 
@@ -2150,7 +2170,7 @@ function resultLabel(label) {
   }).join(" ");
 }
 
-function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, calcId, nextSteps = [] }) {
+function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, calcId, nextSteps = [], heroVariant = "default" }) {
   const [saved, setSaved] = React.useState(false);
   const [language, setLanguage] = React.useState(getAppLanguage());
 
@@ -2228,7 +2248,17 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
         </div>
 
         <div className="wp-calc-results-column" ref={resultsRef}>
-          {first && <section className="wp-calc-hero" aria-live="polite">
+          {first && heroVariant === "list" && <section className="wp-calc-hero wp-calc-hero--list" aria-live="polite">
+            <div className="wp-calc-hero-title">{first.label}</div>
+            <div className="wp-calc-hero-value">{first.value}</div>
+            {rest.length > 0 && <div className="wp-calc-hero-list">
+              {rest.map((row, index) => <div key={index} className={"wp-calc-hero-li" + (row.strong ? " strong" : "")}>
+                <span>{row.label}</span>
+                <b>{row.value}</b>
+              </div>)}
+            </div>}
+          </section>}
+          {first && heroVariant !== "list" && <section className="wp-calc-hero" aria-live="polite">
             <div className="wp-calc-hero-top"><span>{resultLabel(first.label)}</span><span className="wp-calc-live">{copy.live}</span></div>
             <div className="wp-calc-hero-value">{first.value}</div>
             {first.sub && <p className="wp-calc-hero-sub">{first.sub}</p>}
@@ -2273,6 +2303,8 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 .wp-calc-hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.68)}.wp-calc-live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#4ADE9F;white-space:nowrap}.wp-calc-live:before{content:"";width:6px;height:6px;border-radius:50%;background:#4ADE9F}
 .wp-calc-hero-value{font-size:clamp(28px,3.2vw,38px);line-height:1.08;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:#fff}.wp-calc-hero-sub{margin:0;font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.8)}
 .wp-calc-hero-rows{border-top:1px solid rgba(255,255,255,.12);padding-top:10px;margin-top:4px;display:grid;gap:10px}.wp-calc-hero-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:13px}.wp-calc-hero-row span{color:rgba(255,255,255,.66);min-width:0}.wp-calc-hero-row small{display:block;font-size:11.5px;color:rgba(255,255,255,.48);margin-top:2px}.wp-calc-hero-row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;color:#fff;overflow-wrap:anywhere}
+.wp-calc-hero--list{gap:6px;padding:22px 22px 10px}.wp-calc-hero-title{font-size:13px;font-weight:700;color:#fff}.wp-calc-hero--list .wp-calc-hero-value{font-size:clamp(22px,2.1vw,27px);font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.wp-calc-hero-list{display:flex;flex-direction:column}.wp-calc-hero-li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.12);font-size:13px}.wp-calc-hero-li span{color:rgba(255,255,255,.78);min-width:0}.wp-calc-hero-li b{font-weight:700;color:#fff;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.wp-calc-hero-li.strong b{font-size:16px;font-weight:800}
 .wp-calc-disclaimer{margin:0;font-size:11.5px;line-height:1.5;color:var(--calc-muted)}
 .wp-calc-mobile-bar{display:none}
 .wp-calc-label-row{display:inline-flex;align-items:center;gap:6px;min-width:0}.wp-calc-label-row .wp-calc-label{margin-bottom:0}div.wp-calc-label-row{display:flex;margin-bottom:7px}
