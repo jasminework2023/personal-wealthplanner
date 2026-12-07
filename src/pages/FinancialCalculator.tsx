@@ -512,9 +512,9 @@ function RumahCalc({ onSaveResult, onNavigate }) {
   else {const margin=safeLoan*(syariahMargin/100)*effectiveTenor;const selling=safeLoan+margin;monthlyPayment=selling/months;totalPaid=selling;totalInterest=margin;for(let m=1;m<=months;m++){monthlyPayments.push(monthlyPayment);fullSchedule.push({month:m,rate:syariahMargin,payment:monthlyPayment,principal:safeLoan/months,interest:margin/months,balance:Math.max(0,selling-monthlyPayment*m)});}schedule=[1,12,60,120,months].filter((m,i,a)=>m>0&&m<=months&&a.indexOf(m)===i).map(m=>({month:m,label:m%12===0?`${isId?"Tahun":"Year"} ${m/12}`:`${isId?"Bulan":"Month"} ${m}`,rate:syariahMargin,payment:monthlyPayment,principal:safeLoan/months,interest:margin/months,balance:Math.max(0,selling-monthlyPayment*m)}));}
   const fixedPayment=kprMode==="existing"?monthlyPayment:financingType==="conventional"?monthlyPaymentFor(safeLoan,(fixedYears>0?fixedRate:floatingRate),months):monthlyPayment;
   const fixedMonths=Math.min(months,Math.max(0,Number(fixedYears||0)*12));const remainingAfterFixed=Math.max(0,months-fixedMonths);const balanceAfterFixed=financingType==="conventional"&&fixedMonths>0?balanceAfterPayments(safeLoan,fixedRate,fixedPayment,fixedMonths):safeLoan;const floatingPayment=financingType==="conventional"&&remainingAfterFixed>0?monthlyPaymentFor(balanceAfterFixed,floatingRate,remainingAfterFixed):fixedPayment;
-  // Plan 2 invests the unused DP upfront and only the positive monthly difference between KPR and rent. Rent increases annually; investment return compounds monthly.
+  // Plan 2 invests the unused DP upfront and the monthly amount by which KPR exceeds rent. Plan 1 (KPR) invests the monthly amount by which rent exceeds the KPR installment (Jasmine OK 7 Dec 2026), at the same return. Rent increases annually; investment return compounds monthly.
   const initialInvestment=kprMode==="new"?Math.max(0,Number(downPayment||0)):0;
-  const yearlyComparison=[];let cumulativeKPR=0,cumulativeRental=0,investmentBalance=initialInvestment,totalInvested=initialInvestment;
+  const yearlyComparison=[];let cumulativeKPR=0,cumulativeRental=0,investmentBalance=initialInvestment,totalInvested=initialInvestment,buyerInvestment=0;
   for(let m=1;m<=months;m++){
     const currentRent=Number(rentalPrice||0)*Math.pow(1+Math.max(0,Number(annualRentIncrease||0))/100,Math.floor((m-1)/12));
     const currentKprPayment=monthlyPayments[m-1]??monthlyPayment;
@@ -522,7 +522,9 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     const monthlyInvestment=Math.max(0,currentKprPayment-currentRent);
     investmentBalance*=Math.pow(1+Math.max(-99,Number(investmentReturn||0))/100,1/12);
     investmentBalance+=monthlyInvestment;totalInvested+=monthlyInvestment;
-    if(m%12===0||m===months)yearlyComparison.push({month:m,kprCumulative:cumulativeKPR,rentalCumulative:cumulativeRental,investmentBalance});
+    buyerInvestment*=Math.pow(1+Math.max(-99,Number(investmentReturn||0))/100,1/12);
+    buyerInvestment+=Math.max(0,currentRent-currentKprPayment);
+    if(m%12===0||m===months)yearlyComparison.push({month:m,kprCumulative:cumulativeKPR,rentalCumulative:cumulativeRental,investmentBalance,buyerInvestment});
   }
   // Cek kemampuan bayar (tambahan, tidak mengubah rumus KPR): cicilan terberat dibanding penghasilan bersih.
   const [monthlyIncome,setMonthlyIncome]=React.useState(0);
@@ -629,13 +631,13 @@ function RumahCalc({ onSaveResult, onNavigate }) {
       <h4 style={{margin:"0 0 6px",fontSize:14,fontWeight:800,color:"rgb(var(--c-charcoal))"}}>{isId?"Perbandingan KPR vs Sewa":"Mortgage vs Rent"}</h4>
       <p style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"0 0 12px"}}>{isId?"Perbandingan jika KPR vs Sewa (DP diinvestasikan dari selisih cicilan KPR dengan biaya sewa setiap bulan).":"Compare buying versus renting, investing the down payment and positive monthly difference."}</p>
       <div className="wp-kpr-table-wrap wp-kpr-table-short"><table className="wp-kpr-table">
-        <thead><tr><th>{isId?"Tahun":"Year"}</th><th>{isId?"Bayar KPR":"Mortgage paid"}</th><th>{isId?"Bayar sewa":"Rent paid"}</th><th>{isId?"Ekuitas rumah*":"Home equity*"}</th><th>{isId?"Nilai investasi":"Investment"}</th></tr></thead>
-        <tbody>{yearlyComparison.map((r)=>{const equity=Math.max(0,Number(homePrice||0)*Math.pow(1+Math.max(-99,Number(annualHomeAppreciation||0))/100,r.month/12)-Math.max(0,fullSchedule[r.month-1]?.balance??0));const kprAhead=equity>=r.investmentBalance;return <tr key={r.month}>
+        <thead><tr><th>{isId?"Tahun":"Year"}</th><th>{isId?"Bayar KPR":"Mortgage paid"}</th><th>{isId?"Bayar sewa":"Rent paid"}</th><th>{isId?"Kekayaan KPR*":"Buyer wealth*"}</th><th>{isId?"Kekayaan sewa**":"Renter wealth**"}</th></tr></thead>
+        <tbody>{yearlyComparison.map((r)=>{const equity=Math.max(0,Number(homePrice||0)*Math.pow(1+Math.max(-99,Number(annualHomeAppreciation||0))/100,r.month/12)-Math.max(0,fullSchedule[r.month-1]?.balance??0));const buyerWealth=equity+r.buyerInvestment;const kprAhead=buyerWealth>=r.investmentBalance;return <tr key={r.month}>
           <td>{r.month%12===0?r.month/12:(isId?"Bln "+r.month:"Mo "+r.month)}</td><td>{formatIDR(Math.round(r.kprCumulative))}</td><td>{formatIDR(Math.round(r.rentalCumulative))}</td>
-          <td className={kprAhead?"wp-kpr-win":""}>{formatIDR(Math.round(equity))}</td><td className={kprAhead?"":"wp-kpr-win"}>{formatIDR(Math.round(r.investmentBalance))}</td>
+          <td className={kprAhead?"wp-kpr-win":""}>{formatIDR(Math.round(buyerWealth))}</td><td className={kprAhead?"":"wp-kpr-win"}>{formatIDR(Math.round(r.investmentBalance))}</td>
         </tr>})}</tbody>
       </table></div>
-      <p style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"10px 0 0"}}>{isId?"Angka dalam Rupiah. Bayar KPR dan Bayar sewa = total yang sudah dibayar sampai akhir tahun itu. *Ekuitas rumah = estimasi nilai rumah dikurangi sisa pinjaman, memakai asumsi kenaikan harga yang kamu isi. Angka hijau = posisi yang lebih besar di tahun itu (KPR lewat ekuitas rumah, sewa lewat nilai investasi).":"Mortgage paid and Rent paid = totals paid by the end of that year. *Home equity = estimated home value minus remaining loan, using your assumed appreciation. Amounts in Rupiah. Green = the larger position that year (mortgage via home equity, renting via investment value)."}</p>
+      <p style={{fontSize:11,lineHeight:1.5,color:"rgb(var(--c-muted))",margin:"10px 0 0"}}>{isId?"Angka dalam Rupiah. Bayar KPR dan Bayar sewa = total yang sudah dibayar sampai akhir tahun itu. *Kekayaan KPR = nilai rumah dikurangi sisa pinjaman, ditambah investasi dari selisih saat sewa lebih mahal dari cicilan. **Kekayaan sewa = DP yang diinvestasikan ditambah selisih saat cicilan lebih mahal dari sewa. Angka hijau = yang lebih besar di tahun itu. Biaya KPR, pajak, perawatan, biaya jual rumah, dan pajak investasi belum dihitung.":"Amounts in Rupiah. Mortgage paid and Rent paid = totals paid by the end of that year. *Buyer wealth = home value minus remaining loan, plus investing the difference whenever rent exceeds the installment. **Renter wealth = invested down payment plus the difference whenever the installment exceeds rent. Green = the larger one that year. Mortgage fees, taxes, maintenance, selling costs and investment tax are not included."}</p>
     </div>
     </div>
     {kprMode==="new"&&financingType==="syariah"&&<div className="card" style={{marginTop:14,background:"rgb(var(--c-cream))"}}><h4 style={{marginBottom:8}}>{isId?"Bagaimana KPR Syariah bekerja?":"How does Sharia mortgage work?"}</h4><p style={{fontSize:12,lineHeight:1.6,color:"rgb(var(--c-forest-800))",margin:0}}>{isId?"Pada skenario murabahah, margin disepakati di awal dan pembayaran mengikuti struktur akad produk. Angka di sini adalah ilustrasi edukatif, bukan penawaran lembaga tertentu.":"In a murabaha scenario, the margin is agreed upfront and payments follow the product contract. This is an educational illustration, not an offer from a specific provider."}</p></div>}
