@@ -87,6 +87,33 @@ export async function sendActivationEmail({
   return result;
 }
 
+/** Sends the 6-digit login code. The code itself comes from Supabase Auth. */
+export async function sendLoginCodeEmail({ to, name, code }: { to: string; name: string; code: string }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL || "Wealthplanner <hello@wealthplanner.id>";
+  if (!apiKey) throw new Error("RESEND_API_KEY belum diset");
+
+  const html = `
+        <div style="font-family:Arial,sans-serif;line-height:1.7;color:#173f35;max-width:520px;margin:auto;padding:0 16px;background:#fff">
+          <p>Halo ${escapeHtml(name)},</p>
+          <p>Ini kode untuk masuk ke Wealthplanner:</p>
+          <p style="margin:18px 0;font-size:32px;font-weight:700;letter-spacing:8px;color:#123524">${escapeHtml(code)}</p>
+          <p>Masukkan kode ini di halaman Masuk. Kode hanya bisa dipakai sekali dan akan segera kedaluwarsa.</p>
+          <p style="font-size:13px;color:#66736f">Kalau kamu tidak sedang mencoba masuk, abaikan email ini. Jangan berikan kode ini ke siapa pun, termasuk yang mengaku dari Wealthplanner.</p>
+          <p><strong>Wealthplanner.id</strong></p>
+        </div>
+      `;
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to: [to], subject: `Kode masuk Wealthplanner: ${code}`, html }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`Resend ${response.status}: ${JSON.stringify(result)}`);
+  return result;
+}
+
 function escapeHtml(value: string) {
   return String(value)
     .replace(/&/g, "&amp;")

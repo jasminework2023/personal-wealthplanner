@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { getAppLanguage } from "../lib/format";
 import { AddTransactionModal } from "./AddTransactionModal";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { getStoredToken } from "../lib/useFinanceData";
 import { DesktopSidebar, MobileSidebar } from "./Sidebar";
 import { GuidedTour } from "./GuidedTour";
 import { Topbar } from "./Topbar";
@@ -50,6 +51,11 @@ export function AppShell() {
   };
   useEffect(() => { const open = () => setMobileOpen(true); window.addEventListener("wealthplanner:open-menu", open); return () => window.removeEventListener("wealthplanner:open-menu", open); }, []);
   const title = language === "en" ? (location.pathname.startsWith("/calculator/") ? "Financial Calculator" : (titles[location.pathname] ?? "Wealthplanner")) : (location.pathname.startsWith("/calculator/") ? "Kalkulator" : (titleId[location.pathname] ?? "Wealthplanner"));
+
+  // Not signed in (no email-login session and no old access link): go to Masuk.
+  if (!getStoredToken()) {
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  }
 
   return (
     <div className="min-h-screen flex bg-cream wpm-shell">

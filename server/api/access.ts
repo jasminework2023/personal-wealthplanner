@@ -1,3 +1,4 @@
+import { legacyTokenAccessEnabled } from "../lib/session.js";
 import { createClient } from "@supabase/supabase-js";
 import { google } from "googleapis";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
@@ -57,7 +58,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ? "Pembayaran sudah terkonfirmasi. Akses dashboard aktif."
         : "Pembayaran belum terkonfirmasi. Sistem akan mengaktifkan akses otomatis setelah webhook pembayaran diterima.",
       username: user.username,
-      dashboardUrl: `${process.env.DASHBOARD_BASE_URL || "https://app.wealthplanner.id"}/?token=${encodeURIComponent(user.dashboard_token)}`,
+      // Once old links are off, never hand out the account's dashboard token.
+      dashboardUrl: legacyTokenAccessEnabled()
+        ? `${process.env.DASHBOARD_BASE_URL || "https://app.wealthplanner.id"}/?token=${encodeURIComponent(user.dashboard_token)}`
+        : `${process.env.DASHBOARD_BASE_URL || "https://app.wealthplanner.id"}/`,
       spreadsheetUrl: user.spreadsheet_id
         ? `https://docs.google.com/spreadsheets/d/${user.spreadsheet_id}/edit`
         : null,

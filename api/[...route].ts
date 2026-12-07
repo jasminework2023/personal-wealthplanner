@@ -32,6 +32,10 @@ import h_asset_tracker_stocks from "../server/api/asset-tracker-stocks.js";
 import h_exchange_rate from "../server/api/exchange-rate.js";
 import h_telegram_link from "../server/api/telegram-link.js";
 import h_telegram_webhook from "../server/api/telegram-webhook.js";
+import h_auth_request_code from "../server/api/auth-request-code.js";
+import h_auth_verify_code from "../server/api/auth-verify-code.js";
+import h_auth_logout from "../server/api/auth-logout.js";
+import { applySessionAuth } from "../server/lib/session.js";
 
 const handlers: Record<string, (req: VercelRequest, res: VercelResponse) => unknown> = {
   "ai-assistant": h_ai_assistant,
@@ -66,6 +70,9 @@ const handlers: Record<string, (req: VercelRequest, res: VercelResponse) => unkn
   "exchange-rate": h_exchange_rate,
   "telegram-link": h_telegram_link,
   "telegram-webhook": h_telegram_webhook,
+  "auth-request-code": h_auth_request_code,
+  "auth-verify-code": h_auth_verify_code,
+  "auth-logout": h_auth_logout,
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -91,6 +98,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!target) {
     return res.status(404).json({ error: `API route tidak ditemukan: /api/${route}` });
   }
+
+  // Email-login sessions: swap a session token for the account's dashboard
+  // token, and block old link tokens once LEGACY_TOKEN_ACCESS=off.
+  const auth = await applySessionAuth(req, name);
+  if (!auth.ok) return res.status(auth.status).json(auth.body);
 
   return await target(req, res);
 }
