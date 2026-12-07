@@ -4,6 +4,8 @@ import { incomeCategories, expenseCategories, savingCategories } from "../data/b
 import { apiUrl } from "./apiBase";
 
 const TOKEN_KEY = "wealthplanner_token";
+// Reload on tab focus only when the shown data is older than this.
+const STALE_AFTER_MS = 15 * 60 * 1000;
 const SESSION_TOKEN_KEY = "wealthplanner_session_token";
 
 function getCookieToken(): string | null {
@@ -237,6 +239,9 @@ export function useFinanceData(monthOverride?: string, includeAllMonths = false,
     let cancelled = false;
     // Token whose data is currently shown by this hook instance.
     let loadedToken: string | null = null;
+    // When this hook instance last received fresh data. Used to skip refreshes
+    // on tab focus: every reload reads Google Sheets and uses Vercel quota.
+    let lastLoadedAt = 0;
 
     const loadData = (force = false) => {
       captureTokenFromUrl();
@@ -295,6 +300,7 @@ export function useFinanceData(monthOverride?: string, includeAllMonths = false,
             }));
           } else {
             loadedToken = token;
+            lastLoadedAt = Date.now();
             const cacheKey = data?.user_id ? `wealthplanner_finance_cache_user_${data.user_id}` : "";
             try { if (cacheKey) localStorage.setItem(cacheKey, JSON.stringify({ dashboard: data, setup: setup.ok ? setup.data : null, savedAt: Date.now() })); } catch {}
             setState((s) => ({
@@ -316,20 +322,19 @@ export function useFinanceData(monthOverride?: string, includeAllMonths = false,
 
     loadData();
     const handleRefresh = () => loadData(true);
+    // Data is refreshed after the customer records or changes something (the
+    // events below). Returning to the tab only reloads when the data is old,
+    // e.g. to pick up transactions added via Telegram in the meantime.
     const handleVisible = () => {
-      if (document.visibilityState === "visible") loadData();
+      if (document.visibilityState === "visible" && Date.now() - lastLoadedAt > STALE_AFTER_MS) loadData();
     };
     window.addEventListener("wealthplanner:transaction-added", handleRefresh);
     window.addEventListener("wealthplanner:setup-changed", handleRefresh);
     window.addEventListener("wealthplanner:budget-updated", handleRefresh);
     window.addEventListener("wealthplanner:asset-updated", handleRefresh);
     window.addEventListener("visibilitychange", handleVisible);
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") loadData();
-    }, 180000);
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
       window.removeEventListener("wealthplanner:transaction-added", handleRefresh);
       window.removeEventListener("wealthplanner:setup-changed", handleRefresh);
       window.removeEventListener("wealthplanner:budget-updated", handleRefresh);
