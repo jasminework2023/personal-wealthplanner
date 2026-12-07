@@ -409,8 +409,8 @@ function RumahCalc({ onSaveResult, onNavigate }) {
   const finalInvestmentValue=investmentBalance;const finalTotalInvested=totalInvested;const finalInvestmentGain=finalInvestmentValue-finalTotalInvested;
   const newInputs = <>
     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-      <button type="button" onClick={()=>setFinancingType("conventional")} style={{padding:"11px 10px",borderRadius:10,border:financingType==="conventional"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:financingType==="conventional"?"rgb(var(--c-forest-50))":"white",fontSize:12,fontWeight:700}}>{isId?"KPR Konvensional":"Conventional Mortgage"}</button>
-      <button type="button" aria-pressed={financingType==="syariah"} onClick={()=>setFinancingType("syariah")} style={{padding:"11px 10px",borderRadius:10,border:financingType==="syariah"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:financingType==="syariah"?"rgb(var(--c-forest-50))":"white",fontSize:12,fontWeight:700}}>{isId?"KPR Syariah":"Sharia Mortgage"}</button>
+      <button type="button" onClick={()=>setFinancingType("conventional")} style={{padding:"11px 10px",borderRadius:10,border:financingType==="conventional"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:financingType==="conventional"?"rgb(var(--c-forest-50))":"rgb(var(--c-surface))",fontSize:12,fontWeight:700}}>{isId?"KPR Konvensional":"Conventional Mortgage"}</button>
+      <button type="button" aria-pressed={financingType==="syariah"} onClick={()=>setFinancingType("syariah")} style={{padding:"11px 10px",borderRadius:10,border:financingType==="syariah"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:financingType==="syariah"?"rgb(var(--c-forest-50))":"rgb(var(--c-surface))",fontSize:12,fontWeight:700}}>{isId?"KPR Syariah":"Sharia Mortgage"}</button>
     </div>
     <NumberInput label={isId?"Harga rumah / nilai properti":"Home price / property value"} prefix="Rp" value={homePrice} onChange={setHomePrice} step={10000000}/>
     <NumberInput label={isId?"Uang muka (DP)":"Down payment"} prefix="Rp" value={downPayment} onChange={setDownPayment} step={10000000}/>
@@ -430,8 +430,8 @@ function RumahCalc({ onSaveResult, onNavigate }) {
   </>;
   return <CalcLayout inputs={< >
     <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-      <button type="button" aria-pressed={kprMode==="new"} onClick={()=>setKprMode("new")} style={{padding:"11px 10px",borderRadius:10,border:kprMode==="new"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:kprMode==="new"?"rgb(var(--c-forest-50))":"white",fontSize:12,fontWeight:700}}>{isId?"KPR Baru":"New Mortgage"}</button>
-      <button type="button" aria-pressed={kprMode==="existing"} onClick={()=>setKprMode("existing")} style={{padding:"11px 10px",borderRadius:10,border:kprMode==="existing"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:kprMode==="existing"?"rgb(var(--c-forest-50))":"white",fontSize:12,fontWeight:700}}>{isId?"KPR Berjalan":"Existing Mortgage"}</button>
+      <button type="button" aria-pressed={kprMode==="new"} onClick={()=>setKprMode("new")} style={{padding:"11px 10px",borderRadius:10,border:kprMode==="new"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:kprMode==="new"?"rgb(var(--c-forest-50))":"rgb(var(--c-surface))",fontSize:12,fontWeight:700}}>{isId?"KPR Baru":"New Mortgage"}</button>
+      <button type="button" aria-pressed={kprMode==="existing"} onClick={()=>setKprMode("existing")} style={{padding:"11px 10px",borderRadius:10,border:kprMode==="existing"?"2px solid rgb(var(--c-accent-text))":"1px solid rgb(var(--c-border))",background:kprMode==="existing"?"rgb(var(--c-forest-50))":"rgb(var(--c-surface))",fontSize:12,fontWeight:700}}>{isId?"KPR Berjalan":"Existing Mortgage"}</button>
     </div>
     <div style={{fontSize:13,fontWeight:800,color:"rgb(var(--c-charcoal))",marginBottom:-5}}>{isId?"Plan 1: KPR":"Plan 1: Mortgage"}</div>
     {kprMode==="new" ? newInputs : existingInputs}
@@ -475,7 +475,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
     </div>
     <div style={{marginTop:16,padding:"12px 16px",background:"rgb(var(--c-cream))",borderRadius:14,fontSize:11,color:"rgb(var(--c-muted))",lineHeight:1.55}}> {isId?"Disclaimer: hasil adalah simulasi/estimasi edukatif, bukan penawaran pembiayaan. Biaya provisi, administrasi, asuransi, pajak, notaris, dan biaya lain belum diperhitungkan.":"Disclaimer: this is an educational estimate, not a financing offer. Provision, administration, insurance, tax, notary, and other costs are excluded."}</div>
     <div style={{marginTop:14,padding:12,borderRadius:14,background:"rgb(var(--c-forest-50))",color:"rgb(var(--c-forest-800))",fontSize:12,lineHeight:1.55}}><strong style={{display:"block",marginBottom:5}}>{isId?"Tahukah kamu?":"Did you know?"}</strong>{isId?"Pelunasan KPR tidak selalu otomatis menyelesaikan seluruh kewajiban ketika pencari nafkah meninggal. Siapkan strategi pelunasan KPR dan proteksi jiwa agar keluarga tetap punya pilihan untuk mempertahankan rumahnya.":"Paying off a mortgage is not always automatic when the primary earner dies. Plan for mortgage repayment and life protection so your family can retain the option to keep their home."}</div>
-    <a href="https://www.wealthplanner.id/konsultasiasuransi" target="_blank" rel="noopener" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:12,minHeight:46,padding:"12px 16px",borderRadius:12,background:"rgb(var(--c-forest-800))",color:"white",fontSize:13,fontWeight:800,textDecoration:"none"}}>{isId?"Konsultasikan Rencana":"Discuss Your Plan"} <ArrowRight size={16}/></a>
+    <a href="https://www.wealthplanner.id/konsultasiasuransi" target="_blank" rel="noopener" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:12,minHeight:46,padding:"12px 16px",borderRadius:12,background:"rgb(var(--c-forest-800))",color:"rgb(var(--c-surface))",fontSize:13,fontWeight:800,textDecoration:"none"}}>{isId?"Konsultasikan Rencana":"Discuss Your Plan"} <ArrowRight size={16}/></a>
   </>} onSave={()=>onSaveResult({id:"rumah",title:"KPR",value:`Rp ${formatIDR(Math.round(safeLoan))} · Rp ${formatIDR(Math.round(monthlyPayment))}/bln`,plan:{type:"home",targetAmount:kprMode==="existing"?safeLoan:homePrice,obligationAmount:safeLoan,monthlyAmount:monthlyPayment,timeframe:effectiveTenor,preparedAssets:kprMode==="new"?downPayment:0,financingType,kprMode,homePrice,downPayment,loanAmount,outstanding,remainingYears,currentRate,currentInstallment,fixedRate,fixedYears,floatingRate,tenor,syariahMargin,rentalPrice,annualRentIncrease,investmentReturn,annualHomeAppreciation}})} onNavigate={onNavigate} primaryResults={[{label:isId?"TOTAL PEMBIAYAAN / PINJAMAN":"TOTAL LOAN / FINANCING",value:"Rp "+formatIDR(Math.round(safeLoan)),sub:kprMode==="existing"?(isId?"Pinjaman tersisa":"Outstanding loan"):(isId?"Pokok pembiayaan":"Financing principal")},{label:isId?"CICILAN BULANAN":"MONTHLY PAYMENT",value:"Rp "+formatIDR(Math.round(monthlyPayment)),sub:isId?"Cicilan awal / fixed":"Initial / fixed payment"}]}
       calcId="rumah" relatedId="kpr"/>;
 }
@@ -1878,6 +1878,18 @@ function PrimaryResultCard({ slides = [] }) {
   </div>{slides.length>1&&<div className="wp-calc-primary-dots" aria-hidden="true">{slides.map((_,index)=><span key={index} className={index===active?"on":""}/>)}</div>}</div>;
 }
 
+// Label hasil lama ditulis KAPITAL; tampilkan dalam huruf kalimat tanpa mengubah singkatan.
+const KEEP_UPPER = new Set(["KPR", "DSR", "DP", "UP", "BPIH", "PRO", "AI"]);
+function resultLabel(label) {
+  const text = String(label || "");
+  if (text !== text.toUpperCase()) return text;
+  return text.toLowerCase().split(" ").map((word, index) => {
+    const bare = word.replace(/[^a-z]/gi, "").toUpperCase();
+    if (KEEP_UPPER.has(bare)) return word.toUpperCase();
+    return index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+  }).join(" ");
+}
+
 function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, calcId }) {
   const [saved, setSaved] = React.useState(false);
   const [language, setLanguage] = React.useState(getAppLanguage());
@@ -1907,6 +1919,10 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
         save: "Simpan Hasil",
         saved: "Tersimpan",
         protect: "Lindungi Rencana",
+        live: "Ikut berubah",
+        detail: "Rincian hasil",
+        seeResult: "Lihat hasil",
+        disclaimer: "Hasil adalah simulasi edukatif berdasarkan angka yang kamu isi, bukan penawaran produk.",
       }
     : {
         input: "Input",
@@ -1915,6 +1931,10 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
         save: "Save Result",
         saved: "Saved",
         protect: "Protect Plan",
+        live: "Updates live",
+        detail: "Result details",
+        seeResult: "See result",
+        disclaimer: "Results are educational estimates based on the numbers you enter, not a product offer.",
       };
 
   const save = () => {
@@ -1930,39 +1950,67 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
     onNavigate({ name: "protection", calculatorId: calcId });
   };
 
+  const [first, ...rest] = primaryResults;
+  const resultsRef = React.useRef(null);
+  const scrollToResults = () => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
   return (
     <div className="wp-calc-layout">
       <div className="wp-calc-grid">
-        <div className="wp-calc-results-column">
-          <PrimaryResultCard slides={primaryResults} />
+        <div className="wp-calc-input-card">
+          <div className="wp-calc-input-head">
+            <h3>{copy.input}</h3>
+            <Tag>{copy.autoUpdate}</Tag>
+          </div>
+          <div className="wp-calc-input-body">{inputs}</div>
+        </div>
+
+        <div className="wp-calc-results-column" ref={resultsRef}>
+          {first && <section className="wp-calc-hero" aria-live="polite">
+            <div className="wp-calc-hero-top"><span>{resultLabel(first.label)}</span><span className="wp-calc-live">{copy.live}</span></div>
+            <div className="wp-calc-hero-value">{first.value}</div>
+            {first.sub && <p className="wp-calc-hero-sub">{first.sub}</p>}
+            {first.extra}
+            {rest.length > 0 && <div className="wp-calc-hero-rows">
+              {rest.map((slide, index) => <div key={index} className="wp-calc-hero-row">
+                <span>{resultLabel(slide.label)}{slide.sub && <small>{slide.sub}</small>}</span>
+                <b>{slide.value}</b>
+              </div>)}
+            </div>}
+          </section>}
           <div className="wp-calc-actions">
             <Button variant="secondary" size="sm" onClick={save} icon={saved ? <Check size={14} /> : <Plus size={14} />}>
               {saved ? copy.saved : copy.save}
             </Button>
             {calcId !== "insurance" && <Button variant="primary" size="sm" onClick={goProtection} iconRight={<ArrowRight size={14} />}>{copy.protect}</Button>}
           </div>
+          <p className="wp-calc-disclaimer">{copy.disclaimer}</p>
         </div>
-
-        <Card>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:18,flexWrap:"wrap"}}>
-            <h3 style={{margin:0,fontSize:16,fontWeight:700,color:"rgb(var(--c-charcoal))"}}>{copy.input}</h3>
-            <Tag>{copy.autoUpdate}</Tag>
-          </div>
-          <div className="wp-calc-input-body">{inputs}</div>
-        </Card>
       </div>
       <div className="wp-calc-output-card">
-        <h3>Output Detail</h3>
+        <h3>{copy.detail}</h3>
         <div className="wp-calc-output-detail">{results}</div>
       </div>
+      {first && <div className="wp-calc-mobile-bar">
+        <div className="min-w-0"><span>{resultLabel(first.label)}</span><b>{first.value}</b></div>
+        <button type="button" onClick={scrollToResults}>{copy.seeResult}</button>
+      </div>}
 
       <style>{`
 .wp-calculator{--calc-bg:#F4F5F7;--calc-card:#FFFFFF;--calc-border:#E5E7EB;--calc-surface:#ECEEF2;--calc-text:#111827;--calc-muted:#6B7280;--calc-emerald:#0E9F6E;--calc-blue:#2563EB;--calc-positive:#047857;--calc-warning:#B45309;--calc-danger:#DC2626;--calc-result:linear-gradient(150deg,#FFFFFF 0%,#EEF2F7 55%,#DCEFE6 100%);--calc-primary:linear-gradient(145deg,#374151,#111827);--calc-primary-ink:#FFFFFF;--calc-progress:linear-gradient(90deg,#4ADE9F,#0E9F6E);color:var(--calc-text);font-family:Inter,system-ui,sans-serif}
-@media(prefers-color-scheme:dark){.wp-calculator{--calc-bg:#0A0B0E;--calc-card:#14161B;--calc-border:#24272F;--calc-surface:#1D2027;--calc-text:#F3F4F6;--calc-muted:#9CA3AF;--calc-emerald:#34D399;--calc-blue:#60A5FA;--calc-positive:#34D399;--calc-warning:#FBBF24;--calc-danger:#F87171;--calc-result:linear-gradient(150deg,#1A1D24 0%,#14161B 55%,#0F2219 100%);--calc-primary:linear-gradient(145deg,#FFFFFF,#C9CED8);--calc-primary-ink:#111827;--calc-progress:linear-gradient(90deg,#6EE7B7,#34D399)}}
-:root[data-theme="light"] .wp-calculator{--calc-bg:#F4F5F7;--calc-card:#FFFFFF;--calc-border:#E5E7EB;--calc-surface:#ECEEF2;--calc-text:#111827;--calc-muted:#6B7280;--calc-emerald:#0E9F6E;--calc-blue:#2563EB;--calc-positive:#047857;--calc-warning:#B45309;--calc-danger:#DC2626;--calc-result:linear-gradient(150deg,#FFFFFF 0%,#EEF2F7 55%,#DCEFE6 100%);--calc-primary:linear-gradient(145deg,#374151,#111827);--calc-primary-ink:#FFFFFF;--calc-progress:linear-gradient(90deg,#4ADE9F,#0E9F6E)}
-:root[data-theme="dark"] .wp-calculator{--calc-bg:#0A0B0E;--calc-card:#14161B;--calc-border:#24272F;--calc-surface:#1D2027;--calc-text:#F3F4F6;--calc-muted:#9CA3AF;--calc-emerald:#34D399;--calc-blue:#60A5FA;--calc-positive:#34D399;--calc-warning:#FBBF24;--calc-danger:#F87171;--calc-result:linear-gradient(150deg,#1A1D24 0%,#14161B 55%,#0F2219 100%);--calc-primary:linear-gradient(145deg,#FFFFFF,#C9CED8);--calc-primary-ink:#111827;--calc-progress:linear-gradient(90deg,#6EE7B7,#34D399)}
-.wp-calc-grid{display:grid!important;grid-template-columns:1fr!important;gap:14px!important}.wp-calc-results-column{display:flex;flex-direction:column;gap:12px;min-width:0}.wp-calc-field{display:flex;flex-direction:column}
-.wp-calc-label{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--calc-muted);margin-bottom:7px}.wp-calc-affix{height:46px;padding:0 11px;display:flex;align-items:center;background:var(--calc-surface);border:1px solid var(--calc-border);color:var(--calc-muted);font-size:12px}
+.dark .wp-calculator{--calc-bg:#0A0B0E;--calc-card:#14161B;--calc-border:#24272F;--calc-surface:#1D2027;--calc-text:#F3F4F6;--calc-muted:#9CA3AF;--calc-emerald:#34D399;--calc-blue:#60A5FA;--calc-positive:#34D399;--calc-warning:#FBBF24;--calc-danger:#F87171;--calc-result:linear-gradient(150deg,#1A1D24 0%,#14161B 55%,#0F2219 100%);--calc-primary:linear-gradient(145deg,#FFFFFF,#C9CED8);--calc-primary-ink:#111827;--calc-progress:linear-gradient(90deg,#6EE7B7,#34D399)}
+.wp-calc-grid{display:grid!important;grid-template-columns:1fr!important;gap:14px!important;align-items:start}.wp-calc-results-column{display:flex;flex-direction:column;gap:12px;min-width:0;scroll-margin-top:16px}
+.wp-calc-input-card{background:var(--calc-card);border:1px solid var(--calc-border);border-radius:22px;padding:20px;min-width:0;color:var(--calc-text)}.wp-calc-input-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:18px;flex-wrap:wrap}.wp-calc-input-head h3{margin:0;font-size:16px;font-weight:700;color:var(--calc-text)}
+.wp-calc-hero{background:linear-gradient(150deg,#2D3035,#16181B);color:#fff;border:1px solid transparent;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 48px -24px rgba(17,24,39,.45);min-width:0}
+.dark .wp-calculator{--c-accent:63 207 149;--c-accent-ink:11 42 29;--c-accent-text:110 231 168}
+.dark .wp-calc-hero{background:linear-gradient(150deg,#1F2124,#141516);border-color:#2B2D30;box-shadow:none}
+.wp-calc-hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,.68)}.wp-calc-live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#4ADE9F;white-space:nowrap}.wp-calc-live:before{content:"";width:6px;height:6px;border-radius:50%;background:#4ADE9F}
+.wp-calc-hero-value{font-size:clamp(28px,3.2vw,38px);line-height:1.08;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:#fff}.wp-calc-hero-sub{margin:0;font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.8)}
+.wp-calc-hero-rows{border-top:1px solid rgba(255,255,255,.12);padding-top:10px;margin-top:4px;display:grid;gap:10px}.wp-calc-hero-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:13px}.wp-calc-hero-row span{color:rgba(255,255,255,.66);min-width:0}.wp-calc-hero-row small{display:block;font-size:11.5px;color:rgba(255,255,255,.48);margin-top:2px}.wp-calc-hero-row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;color:#fff;overflow-wrap:anywhere}
+.wp-calc-disclaimer{margin:0;font-size:11.5px;line-height:1.5;color:var(--calc-muted)}
+.wp-calc-mobile-bar{display:none}
+@media(max-width:1023px){.wp-calc-mobile-bar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:35;align-items:center;justify-content:space-between;gap:10px;background:#16181B;color:#fff;border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 16px 32px -12px rgba(0,0,0,.5)}.wp-calc-mobile-bar span{display:block;font-size:11px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wp-calc-mobile-bar b{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.wp-calc-mobile-bar button{flex:none;border:0;border-radius:99px;background:#4ADE9F;color:#0B2A1D;font-weight:700;font-size:12.5px;padding:10px 14px}.wp-calc-layout{padding-bottom:72px}}.wp-calc-field{display:flex;flex-direction:column}
+.wp-calc-label{display:block;font-size:13px;font-weight:600;letter-spacing:-.005em;color:var(--calc-text);margin-bottom:7px}.wp-calc-affix{height:46px;padding:0 11px;display:flex;align-items:center;background:var(--calc-surface);border:1px solid var(--calc-border);color:var(--calc-muted);font-size:12px}
 .wp-calc-slider-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.wp-calc-slider-head label{font-size:12px;font-weight:600;color:var(--calc-text)}.wp-calc-slider-head span{font-size:12px;font-weight:800;color:var(--calc-text);font-variant-numeric:tabular-nums}.wp-calc-range{width:100%;height:6px;accent-color:var(--calc-emerald);margin:4px 0 10px}
 .wp-calc-range::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--calc-emerald)}.wp-calc-range::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--calc-emerald)}
 .wp-calc-primary-scroller{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-ms-overflow-style:none;border-radius:20px}.wp-calc-primary-scroller::-webkit-scrollbar{display:none}.wp-calc-primary-slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;background:var(--calc-result);border:1px solid var(--calc-border);border-radius:20px;padding:20px}
@@ -1971,7 +2019,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 .wp-calc-actions{display:flex;gap:10px}.wp-calc-actions>button{flex:1 1 0;min-width:0}.wp-calc-input-body{display:grid;gap:16px}.wp-calc-output-card{background:var(--calc-card);border:1px solid var(--calc-border);border-radius:20px;padding:18px;color:var(--calc-text)}.wp-calc-output-card>h3{font-size:16px;font-weight:700;margin:0 0 12px}.wp-calc-output-detail{min-width:0}.wp-calc-output-detail .wp-calc-legacy-result{display:none}
 .wp-calculator .card{background:var(--calc-card);border:1px solid var(--calc-border);border-radius:20px;padding:18px}.wp-calculator .card-tight{padding:12px 14px}.wp-calculator .row{display:flex;align-items:center}.wp-calculator .row-between{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}.wp-calculator .row-between>*{min-width:0}.wp-calculator .row-between>*:last-child{margin-left:auto;text-align:right;overflow-wrap:anywhere;word-break:break-word}.wp-calculator .stack{display:flex;flex-direction:column}.wp-calculator .muted{color:var(--calc-muted)}.wp-calculator .mono{font-variant-numeric:tabular-nums}.wp-calculator .divider{height:1px;background:var(--calc-border)}
 .wp-calculator input[type="text"],.wp-calculator input[inputmode],.wp-calculator input[type="number"]{min-height:46px;border-radius:14px;border:1px solid var(--calc-border);background:var(--calc-bg);color:var(--calc-text);font-family:Inter,system-ui,sans-serif}.wp-calculator .wp-calc-field input[inputmode="numeric"]{height:46px;font-size:15px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
-@media(min-width:1181px){.wp-calculator .wp-calc-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)!important;gap:20px!important}}@media(max-width:420px){.wp-calc-actions{gap:8px}.wp-calc-actions button{font-size:12px}.wp-calc-primary-value{font-size:32px}}
+@media(min-width:1024px){.wp-calculator .wp-calc-grid{grid-template-columns:minmax(0,1fr) minmax(340px,400px)!important;gap:20px!important}.wp-calc-results-column{position:sticky;top:16px}}@media(max-width:420px){.wp-calc-actions{gap:8px}.wp-calc-actions button{font-size:12px}.wp-calc-primary-value{font-size:32px}}
       `}</style>
     </div>
   );
@@ -1979,6 +2027,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 
 // Pertanyaan per kalkulator untuk tampilan hub (mockup). Hanya teks; mesin kalkulator tidak berubah.
 const HUB_QUESTIONS = {
+  checkup: { id: "Seberapa sehat keuanganmu?", en: "How healthy are your finances?" },
   rumah: { id: "Berapa cicilan rumah yang aman?", en: "How much home installment is safe?" },
   edu: { id: "Berapa dana pendidikan anak?", en: "How much do you need for education?" },
   pension: { id: "Berapa dana pensiunmu nanti?", en: "How much will you need to retire?" },
@@ -2071,15 +2120,22 @@ export function CalculatorDetail({ id, onBack, onSaveResult, onNavigate }) {
   return <div className="wp-calculator" style={{display:"grid",gap:8}}>
     <style>{`
       .wp-calculator .calc-detail-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-      .wp-calculator .calc-back{min-height:38px;border:0;background:transparent;color:var(--calc-text);font-size:15px;font-weight:700;padding:0;text-align:left}
+      .wp-calculator .calc-back{min-height:38px;border:0;background:transparent;color:var(--calc-muted);font-size:13.5px;font-weight:600;padding:0;text-align:left}
+      .wp-calculator .calc-detail-head{display:grid;gap:4px;margin-bottom:10px;min-width:0}
+      .wp-calculator .calc-detail-eyebrow{margin:0;font-size:13px;font-weight:600;color:var(--calc-positive)}
+      .wp-calculator .calc-detail-title{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.15;font-weight:700;letter-spacing:-.03em;color:var(--calc-text);overflow-wrap:anywhere;text-wrap:balance}
       .wp-calculator .calc-hint-button{width:30px;height:30px;flex:0 0 30px;border:1px solid var(--calc-border);border-radius:50%;background:var(--calc-card);color:var(--calc-muted);display:flex;align-items:center;justify-content:center}
-      .wp-calculator .calc-detail-subtitle{margin:0;padding:9px 11px;border:1px solid var(--calc-border);border-radius:12px;background:var(--calc-card);font-size:12px;line-height:1.45;color:var(--calc-muted)}
+      .wp-calculator .calc-detail-subtitle{margin:6px 0 0;padding:9px 11px;border:1px solid var(--calc-border);border-radius:12px;background:var(--calc-card);font-size:12px;line-height:1.45;color:var(--calc-muted)}
     `}</style>
     <div className="calc-detail-top">
-      <button type="button" className="calc-back" onClick={onBack}>{isId ? `← ${id === "rumah" ? "KPR/KPA" : meta.title}` : `← ${id === "rumah" ? "Mortgage" : (meta.titleEn || meta.title)}`}</button>
+      <button type="button" className="calc-back" onClick={onBack}>{isId ? "← Semua kalkulator" : "← All calculators"}</button>
       <button type="button" className="calc-hint-button" onClick={() => setShowHint(v => !v)} aria-label={isId ? "Info kalkulator" : "Calculator information"} aria-expanded={showHint}><Info size={17} strokeWidth={2.2}/></button>
     </div>
-    {showHint && <p className="calc-detail-subtitle">{!isId && meta.descEn ? meta.descEn : meta.desc}</p>}
+    <header className="calc-detail-head">
+      <p className="calc-detail-eyebrow">{isId ? (id === "rumah" ? "KPR/KPA" : meta.title) : (id === "rumah" ? "Mortgage" : (meta.titleEn || meta.title))}</p>
+      <h1 className="calc-detail-title">{HUB_QUESTIONS[id]?.[isId ? "id" : "en"] || (isId ? meta.title : (meta.titleEn || meta.title))}</h1>
+      {showHint && <p className="calc-detail-subtitle">{!isId && meta.descEn ? meta.descEn : meta.desc}</p>}
+    </header>
     <CalculatorBody id={id} onSaveResult={onSaveResult} onNavigate={onNavigate}/>
   </div>;
 }
