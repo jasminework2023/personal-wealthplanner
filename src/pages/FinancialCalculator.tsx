@@ -62,12 +62,12 @@ function Tag({ children, variant="default" }) {
   return <span style={{display:"inline-flex",alignItems:"center",borderRadius:999,padding:"5px 9px",minHeight:28,fontSize:10,fontWeight:700,letterSpacing:".04em",background:"var(--calc-surface)",color:"var(--calc-text)",border:"1px solid var(--calc-border)"}}>{children}</span>;
 }
 function Section({ children, style }) { return <section style={style}><div style={{maxWidth:1200,margin:"0 auto"}}>{children}</div></section>; }
-function NumberInput({ label, value, onChange, prefix, suffix, min=0, step=1, hint }) {
+function NumberInput({ label, value, onChange, prefix, suffix, min=0, step=1, hint, help }) {
   const [raw,setRaw]=React.useState(null);
   const display=raw!==null?raw:formatThousands(value);
   const inputId = `calc-input-${String(label).toLowerCase().replace(/[^a-z0-9]+/g,"-")}`;
   return <div className="wp-calc-field">
-    <label htmlFor={inputId} className="wp-calc-label">{label}</label>
+    {help?<div className="wp-calc-label-row"><label htmlFor={inputId} className="wp-calc-label">{label}</label><HelpTip text={help} label={label}/></div>:<label htmlFor={inputId} className="wp-calc-label">{label}</label>}
     <div style={{display:"flex",alignItems:"stretch"}}>
       {prefix&&<div className="wp-calc-affix" style={{borderRight:0,borderRadius:"14px 0 0 14px"}}>{prefix}</div>}
       <input id={inputId} inputMode="numeric" value={display} onChange={e=>{const d=e.target.value.replace(/[^0-9]/g,"");setRaw(d);if(d!=="")onChange(Number(d));}} onBlur={()=>{const n=raw===""||raw===null?min:Number(raw);onChange(Math.max(min,n));setRaw(null)}} style={{width:"100%",border:"1px solid rgb(var(--c-border))",borderRadius:prefix?(suffix?0:"0 14px 14px 0"):(suffix?"14px 0 0 14px":14),padding:"12px 13px",outline:"none",fontSize:13,boxSizing:"border-box",background:"rgb(var(--c-surface))",color:"rgb(var(--c-charcoal))",fontVariantNumeric:"tabular-nums"}}/>
@@ -76,10 +76,10 @@ function NumberInput({ label, value, onChange, prefix, suffix, min=0, step=1, hi
     {hint&&<div style={{fontSize:11,color:"rgb(var(--c-muted))",marginTop:5}}>{hint}</div>}
   </div>;
 }
-function Slider({ label,value,onChange,min,max,step=1,format }) {
+function Slider({ label,value,onChange,min,max,step=1,format,help }) {
   const sliderId = `calc-slider-${String(label).toLowerCase().replace(/[^a-z0-9]+/g,"-")}`;
   return <div className="wp-calc-field">
-    <div className="wp-calc-slider-head"><label htmlFor={sliderId}>{label}</label><span>{format?format(value):value}</span></div>
+    <div className="wp-calc-slider-head">{help?<span className="wp-calc-label-row"><label htmlFor={sliderId}>{label}</label><HelpTip text={help} label={label}/></span>:<label htmlFor={sliderId}>{label}</label>}<span>{format?format(value):value}</span></div>
     <input id={sliderId} aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={e=>onChange(Number(e.target.value))} className="wp-calc-range"/>
   </div>;
 }
@@ -96,6 +96,49 @@ function ScoreRow({ label, value, status, target }) {
     <div><div style={{fontSize:14,fontWeight:600,color:"rgb(var(--c-charcoal))"}}>{label}</div><div className="muted mono" style={{fontSize:11,marginTop:2}}>target {target}</div></div>
     <div style={{display:"flex",alignItems:"center",gap:12}}><span className="mono" style={{fontWeight:600,color:"rgb(var(--c-charcoal))"}}>{value}</span><span style={{width:10,height:10,borderRadius:999,background:color,display:"inline-block"}}/></div>
   </div>;
+}
+// Tanda "?" berisi penjelasan istilah. Klik/tap untuk membuka (bisa di HP), Esc atau klik lagi untuk menutup.
+function HelpTip({ text, label }) {
+  const [pos, setPos] = React.useState(null);
+  const id = React.useId();
+  React.useEffect(() => {
+    if (!pos) return;
+    const close = () => setPos(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => { window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
+  }, [pos]);
+  const toggle = (e) => {
+    e.preventDefault();
+    if (pos) { setPos(null); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    const width = Math.min(260, window.innerWidth - 24);
+    setPos({ top: r.bottom + 6, left: Math.max(12, Math.min(r.left - 10, window.innerWidth - width - 12)), width });
+  };
+  // Posisi fixed supaya tidak terpotong kartu yang overflow:hidden.
+  return <span className="wp-calc-tip-wrap">
+    <button type="button" className="wp-calc-tip" aria-label={"Penjelasan: " + (label || "")} aria-expanded={!!pos} aria-controls={id} onClick={toggle} onKeyDown={(e)=>{if(e.key==="Escape")setPos(null);}} onBlur={()=>setPos(null)}>?</button>
+    {pos&&<span id={id} role="tooltip" className="wp-calc-tip-pop" style={{ top: pos.top, left: pos.left, width: pos.width }}>{text}</span>}
+  </span>;
+}
+// Kelompok form bernomor (langkah 1, 2, 3 ...) seperti di mockup kalkulator.
+function FormStep({ n, title, desc, help, aside, children }) {
+  return <section className="wp-calc-step">
+    <div className="wp-calc-step-head"><span className="wp-calc-step-n">{n}</span><div className="min-w-0" style={{ flex: 1 }}><h4>{title}{help&&<HelpTip text={help} label={title}/>}</h4>{desc&&<p>{desc}</p>}</div>{aside&&<div style={{ flex: "none" }}>{aside}</div>}</div>
+    <div className="wp-calc-step-body">{children}</div>
+  </section>;
+}
+// Tombol cepat untuk mengisi angka (mis. DP 10/20/30%, tambahan +500 rb).
+function QuickChips({ items, active }) {
+  return <div className="wp-calc-chips">{items.map((item)=><button key={item.label} type="button" className={"wp-calc-chip"+(active!==undefined&&active===item.value?" on":"")} onClick={item.onClick}>{item.label}</button>)}</div>;
+}
+// Bulan & tahun sekitar N bulan dari sekarang, untuk "perkiraan lunas/tercapai".
+function monthFromNow(months, isId) {
+  if (!Number.isFinite(months) || months < 0) return "";
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + Math.round(months));
+  return d.toLocaleDateString(isId ? "id-ID" : "en-US", { month: "long", year: "numeric" });
 }
 function Card({children,style}) { return <div className="wp-calc-card" style={{background:"var(--calc-card)",border:"1px solid var(--calc-border)",borderRadius:20,padding:"18px",overflow:"hidden",boxShadow:"none",backgroundClip:"padding-box",...style}}>{children}</div>; }
 
@@ -205,12 +248,23 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
     { key: "readiness", label: isId ? "Kesiapan finansial" : "Financial readiness", value: Math.round(readiness) + "%", points: readinessPoints, hint: isId ? "Penilaian kesiapan finansialmu" : "Your self-assessed financial readiness" },
   ];
 
-  return <CalcLayout inputs={<div style={{ display: "grid", gap: 16 }}>
-    <div style={{ display: "grid", gap: 12 }}>
-      <div className="row-between" style={{ alignItems: "center" }}>
-        <h4 style={{ margin: 0 }}>{isId ? "Data dari akunmu" : "Your account data"}</h4>
-        <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 999, background: isSimulation ? "rgb(var(--c-cream))" : "rgb(var(--c-forest-50))", color: isSimulation ? "rgb(var(--c-charcoal))" : "rgb(var(--c-accent-text))", border: "1px solid rgb(var(--c-border))" }}>{isSimulation ? (isId ? "Mode simulasi" : "Simulation") : (isRealData ? (isId ? "Dari akun · " : "From account · ") + month : (isId ? "Akun belum tersambung" : "Account not connected"))}</span>
-      </div>
+  // Saran langkah berikutnya: 2 komponen dengan poin terendah (di bawah 20), angka dari target yang sama dengan rincian skor.
+  const checkupNext = !hasBaseline ? [] : (() => {
+    const tips = [];
+    rows.map((row) => row).sort((a, b) => a.points - b.points).slice(0, 2).forEach((row) => {
+      if (row.points >= 20) return;
+      if (row.key === "emergency") tips.push(isId ? <>Tambah dana darurat <b>Rp {money(Math.max(0, 6 * expenses - cash))}</b> lagi supaya cukup untuk 6 bulan pengeluaran.</> : <>Add <b>Rp {money(Math.max(0, 6 * expenses - cash))}</b> to your emergency fund to cover 6 months of expenses.</>);
+      if (row.key === "dsr") tips.push(isId ? <>Jaga total cicilan di bawah <b>Rp {money(income * .3)}/bulan</b> (30% penghasilan). Sekarang Rp {money(totalPayments)}.</> : <>Keep total installments under <b>Rp {money(income * .3)}/month</b> (30% of income). Now Rp {money(totalPayments)}.</>);
+      if (row.key === "saving") tips.push(isId ? <>Supaya bisa menabung 25%, jaga pengeluaran maksimal <b>Rp {money(income * .75)}/bulan</b>. Sekarang Rp {money(expenses)}.</> : <>To save 25%, keep spending at most <b>Rp {money(income * .75)}/month</b>. Now Rp {money(expenses)}.</>);
+      if (row.key === "insurance") tips.push(hasProtectionScore ? (isId ? "Cek kekurangan uang pertanggungan di kalkulator Asuransi." : "Check your coverage gap in the Insurance calculator.") : (isId ? "Hitung skor proteksimu di kalkulator Asuransi; hasilnya otomatis masuk ke skor ini." : "Calculate your protection score in the Insurance calculator; it feeds into this score automatically."));
+      if (row.key === "readiness") tips.push(isId ? "Buat target dengan nominal dan tanggal di menu Target untuk menaikkan kesiapan." : "Create goals with an amount and date in Goals to raise your readiness.");
+    });
+    if (!tips.length) tips.push(isId ? "Semua komponen sudah penuh. Pertahankan dan cek ulang tiap bulan." : "Every component is full. Keep it up and check again each month.");
+    return tips;
+  })();
+
+  return <CalcLayout nextSteps={checkupNext} inputs={<div style={{ display: "grid", gap: 16 }}>
+    <FormStep n={1} title={isId ? "Data dari akunmu" : "Your account data"} aside={<span style={{ fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 999, background: isSimulation ? "rgb(var(--c-cream))" : "rgb(var(--c-forest-50))", color: isSimulation ? "rgb(var(--c-charcoal))" : "rgb(var(--c-accent-text))", border: "1px solid rgb(var(--c-border))" }}>{isSimulation ? (isId ? "Mode simulasi" : "Simulation") : (isRealData ? (isId ? "Dari akun · " : "From account · ") + month : (isId ? "Akun belum tersambung" : "Account not connected"))}</span>}>
       <div style={{ fontSize: 11.5, color: "rgb(var(--c-muted))", lineHeight: 1.55 }}>{isId ? "Terisi otomatis dari Dashboard. Ubah angkanya untuk simulasi \u201cbagaimana kalau\u201d; data asli di akunmu tidak ikut berubah." : "Filled in from your Dashboard. Change the numbers for a \u201cwhat if\u201d simulation; your account data stays unchanged."}</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
         <div>
@@ -224,9 +278,9 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
       </div>
       <NumberInput label={isId ? "Kas & tabungan (wallet likuid)" : "Cash & savings (liquid wallets)"} prefix="Rp" value={cash} onChange={(v) => setSimCash(v)} />
       {isSimulation && <button type="button" onClick={resetSimulation} style={{ width: "100%", padding: 11, borderRadius: 11, border: "1px dashed rgb(var(--c-border))", background: "transparent", color: "rgb(var(--c-accent-text))", fontWeight: 700, cursor: "pointer" }}>↺ {isId ? "Kembalikan ke data akun" : "Reset to account data"}</button>}
-    </div>
-    <div>
-      <div className="row-between" style={{ marginBottom: 8 }}><h4 style={{ margin: 0 }}>{isId ? "Cicilan dan utang" : "Loans and debt"}</h4><span style={{ fontSize: 11, color: "rgb(var(--c-muted))" }}>{loans.length}/10</span></div>
+    </FormStep>
+    <FormStep n={2} title={isId ? "Cicilan dan utang" : "Loans and debt"} desc={isId ? "Masukkan semua cicilan yang rutin kamu bayar: KPR, kendaraan, paylater, kartu kredit. (" + loans.length + "/10)" : "Add every installment you pay regularly: mortgage, vehicle, paylater, credit card. (" + loans.length + "/10)"}>
+      <div>
       {safeLoans.map((loan, index) => <div key={loan.id} style={{ padding: "12px 0", borderBottom: "1px dashed rgb(var(--c-border))" }}>
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
           <input aria-label={isId ? "Nama pinjaman " + (index + 1) : "Loan name " + (index + 1)} value={loan.name} onChange={(e) => updateLoan(loan.id, "name", e.target.value)} placeholder={isId ? "Nama pinjaman" : "Loan name"} style={inputStyle}/>
@@ -241,16 +295,19 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
       <button type="button" onClick={addLoan} disabled={loans.length >= 10} style={{ marginTop: 12, width: "100%", padding: 11, borderRadius: 11, border: "1px dashed rgb(var(--c-border))", background: "transparent", color: "rgb(var(--c-accent-text))", fontWeight: 700, cursor: loans.length >= 10 ? "not-allowed" : "pointer", opacity: loans.length >= 10 ? .5 : 1 }}>+ {isId ? "Tambah pinjaman" : "Add loan"}</button>
       <div style={{ marginTop: 14, padding: 14, borderRadius: 14, background: "rgb(var(--c-forest-50))", border: "1px solid rgb(var(--c-forest-100))" }}>
         <div style={{ fontSize: 11, color: "rgb(var(--c-muted))" }}>{isId ? "Total cicilan per bulan" : "Total monthly payments"}</div><div style={{ fontSize: 22, fontWeight: 800, color: "rgb(var(--c-charcoal))", marginTop: 4 }}>Rp {money(totalPayments)}</div>
-        <div className="row-between" style={{ marginTop: 10, gap: 8, fontSize: 12 }}><span>DSR · {percent(dsr)}</span><strong style={{ color: "rgb(var(--c-accent-text))" }}>{dsrStatus}</strong></div>
+        <div className="row-between" style={{ marginTop: 10, gap: 8, fontSize: 12 }}><span className="wp-calc-label-row">DSR · {percent(dsr)}<HelpTip label="DSR" text={isId ? "DSR (debt service ratio) = total cicilan per bulan dibagi penghasilan per bulan. Kalkulator ini memberi nilai penuh bila DSR 20% atau kurang, dan menandai di atas 30% sebagai batas yang perlu diwaspadai." : "DSR (debt service ratio) = total monthly installments divided by monthly income. This calculator gives full points at 20% or less and flags anything above 30% as a level to watch."}/></span><strong style={{ color: "rgb(var(--c-accent-text))" }}>{dsrStatus}</strong></div>
         <div style={{ height: 8, background: "rgb(var(--c-border))", borderRadius: 99, position: "relative", marginTop: 9 }}><div style={{ height: "100%", width: Math.min(100, Math.max(0, dsr)) + "%", background: dsr <= 30 ? "rgb(var(--c-accent))" : dsr <= 40 ? "rgb(var(--c-muted))" : "rgb(var(--c-down))", borderRadius: 99 }}/><div aria-hidden="true" style={{ position: "absolute", left: "30%", top: -3, height: 14, borderLeft: "2px solid rgb(var(--c-charcoal))" }}/></div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "rgb(var(--c-muted))", marginTop: 5 }}><span>0%</span><span>30%</span><span>100%</span></div>
       </div>
-    </div>
-    <div style={{ padding: 15, border: "1px solid rgb(var(--c-border))", borderRadius: 14 }}>
-      <div className="row-between" style={{ marginBottom: 8 }}><label htmlFor="checkup-readiness" style={{ fontWeight: 700, fontSize: 13 }}>{isId ? "Kesiapan finansial" : "Financial readiness"}</label><strong style={{ color: "rgb(var(--c-accent-text))" }}>{Math.round(readiness)}%</strong></div>
+      </div>
+    </FormStep>
+    <FormStep n={3} title={isId ? "Kesiapan finansial" : "Financial readiness"} desc={isId ? "Hal yang tidak terlihat di transaksi." : "Something your transactions don't show."}>
+    <div>
+      <div className="row-between" style={{ marginBottom: 8 }}><span className="wp-calc-label-row"><label htmlFor="checkup-readiness" style={{ fontWeight: 700, fontSize: 13 }}>{isId ? "Seberapa siap kamu mencapai tujuan finansial?" : "How ready are you to reach your financial goals?"}</label><HelpTip label={isId ? "Kesiapan finansial" : "Financial readiness"} text={isId ? "Penilaian pribadimu. 0% = belum punya rencana sama sekali, 100% = semua tujuan sudah punya dana dan jadwal." : "Your own assessment. 0% = no plan at all, 100% = every goal already has funding and a schedule."}/></span><strong style={{ color: "rgb(var(--c-accent-text))" }}>{Math.round(readiness)}%</strong></div>
       <input id="checkup-readiness" aria-label={isId ? "Kesiapan finansial" : "Financial readiness"} type="range" min="0" max="100" step="5" value={readiness} onChange={(e) => setReadiness(Number(e.target.value))} style={{ width: "100%", accentColor: "rgb(var(--c-accent))" }}/>
       <div style={{ fontSize: 11, color: "rgb(var(--c-muted))", lineHeight: 1.5 }}>{isId ? "Geser sesuai penilaianmu terhadap kesiapan mencapai tujuan finansial." : "Adjust based on how ready you feel to reach your financial goals."}</div>
     </div>
+    </FormStep>
   </div>} results={<div style={{ display: "grid", gap: 16, minWidth: 0 }}>
     {!hasBaseline ? <div style={{ background: "rgb(var(--c-forest-50))", border: "1px solid rgb(var(--c-forest-100))", borderRadius: 24, padding: 20, textAlign: "center" }}>
       <div style={{ fontSize: 11, letterSpacing: ".08em", fontWeight: 700, color: "rgb(var(--c-muted))" }}>{isId ? "SKOR KEUANGANMU" : "YOUR FINANCIAL SCORE"}</div>
@@ -334,10 +391,17 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
     <CalcLayout
       inputs={
         <>
-          <NumberInput label={isId ? "Sisa pokok utang" : "Outstanding debt"} prefix="Rp" value={outstanding} onChange={setOutstanding} step={1000000} />
+          <FormStep n={1} title={isId ? "Utangmu sekarang" : "Your debt today"} desc={isId ? "Lihat angka ini di tagihan atau aplikasi bank." : "Find these numbers on your statement or banking app."}>
+          <NumberInput label={isId ? "Sisa pokok utang" : "Outstanding debt"} prefix="Rp" value={outstanding} onChange={setOutstanding} step={1000000} hint={isId ? "Sisa pokok, bukan total tagihan awal" : "Remaining principal, not the original amount"} />
           <NumberInput label={isId ? "Cicilan bulanan saat ini" : "Current monthly payment"} prefix="Rp" value={monthlyPayment} onChange={setMonthlyPayment} step={100000} />
-          <Slider label={isId ? "Bunga efektif tahunan" : "Effective annual interest rate"} value={interestRate} onChange={setInterestRate} min={0} max={30} step={0.1} format={(v) => `${Number(v).toLocaleString(isId ? "id-ID" : "en-US", { maximumFractionDigits: 1 })}%`} />
+          <Slider label={isId ? "Bunga efektif tahunan" : "Effective annual interest rate"} help={isId ? "Bunga efektif dihitung dari sisa pokok yang belum dibayar, jadi porsi bunga mengecil seiring utang berkurang. Lihat angkanya di perjanjian kredit atau aplikasi bank. Kalau yang tertulis bunga per bulan, kalikan 12." : "Effective interest is charged on the remaining principal, so the interest portion shrinks as the debt goes down. Check your loan agreement or banking app. If only a monthly rate is shown, multiply it by 12."} value={interestRate} onChange={setInterestRate} min={0} max={30} step={0.1} format={(v) => `${Number(v).toLocaleString(isId ? "id-ID" : "en-US", { maximumFractionDigits: 1 })}%`} />
+          </FormStep>
+          <FormStep n={2} title={isId ? "Mau bayar lebih?" : "Want to pay more?"} desc={isId ? "Tambahan kecil tiap bulan langsung memotong pokok utang." : "A small extra each month goes straight to the principal."}>
+          <div>
           <NumberInput label={isId ? "Tambahan pembayaran per bulan" : "Extra monthly payment"} prefix="Rp" value={extraPayment} onChange={setExtraPayment} step={100000} hint={isId ? "Masukkan tambahan yang sanggup dialokasikan untuk mempercepat pelunasan." : "Enter the extra amount you can allocate to accelerate payoff."} />
+          <QuickChips active={extra} items={[250000, 500000, 1000000, 2000000].map((v) => ({ value: v, label: "+" + (v >= 1000000 ? (v / 1000000) + (isId ? " jt" : "M") : (v / 1000) + (isId ? " rb" : "k")), onClick: () => setExtraPayment(v) }))} />
+          </div>
+          </FormStep>
         </>
       }
       results={
@@ -353,6 +417,16 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
             {Number.isFinite(baseMonths) && Number.isFinite(payoffMonths) && baseMonths > payoffMonths && (
               <BreakdownRow label={isId ? "Estimasi bunga yang dihemat" : "Estimated interest saved"} value={money(Math.max(0, (baseMonths * payment - principal) - interestTotal))} />
             )}
+            {extra > 0 && Number.isFinite(payoffMonths) && <div style={{ display: "grid", gap: 12, marginTop: 6 }}>
+              {[
+                { label: (isId ? "Cicilan biasa · Rp " : "Regular payment · Rp ") + formatIDR(Math.round(payment)), months: baseMonths, interest: Number.isFinite(baseMonths) ? Math.max(0, baseMonths * payment - principal) : Infinity, color: "var(--calc-text)" },
+                { label: (isId ? "Dengan tambahan · Rp " : "With extra · Rp ") + formatIDR(Math.round(totalMonthly)), months: payoffMonths, interest: interestTotal, color: "var(--calc-emerald)" },
+              ].map((row) => <div key={row.label}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12 }}><span style={{ color: "var(--calc-muted)" }}>{row.label}</span><b style={{ whiteSpace: "nowrap" }}>{duration(row.months)}</b></div>
+                <div style={{ height: 8, borderRadius: 99, background: "var(--calc-surface)", marginTop: 6, overflow: "hidden" }}><div style={{ height: "100%", borderRadius: 99, background: row.color, width: (Number.isFinite(row.months) && Number.isFinite(baseMonths) && baseMonths > 0 ? Math.max(4, row.months / baseMonths * 100) : 100) + "%" }}/></div>
+                <div style={{ fontSize: 11, color: "var(--calc-muted)", marginTop: 4 }}>{isId ? "Total bunga ± Rp " : "Total interest ± Rp "}{money(row.interest)}</div>
+              </div>)}
+            </div>}
           </Card>
           <div style={{ marginTop: 10, padding: 12, background: "rgb(var(--c-forest-50))", borderRadius: 12, fontSize: 12, lineHeight: 1.55, color: "rgb(var(--c-forest-800))" }}>
             {isId
@@ -371,7 +445,17 @@ function DebtPayoffCalc({ onSaveResult, onNavigate }) {
       primaryResults={[
         { label: isId ? "SISA POKOK UTANG" : "OUTSTANDING DEBT", value: money(principal), sub: isId ? "Saldo yang perlu dilunasi" : "Balance to be repaid" },
         { label: isId ? "PELUNASAN ESTIMASI" : "ESTIMATED PAYOFF", value: duration(payoffMonths), sub: isId ? "Dengan pembayaran saat ini" : "With current payment" }
-      ]}
+      ].concat(Number.isFinite(payoffMonths) && payoffMonths > 0 ? [{ label: isId ? "Perkiraan lunas" : "Estimated payoff date", value: monthFromNow(payoffMonths, isId), sub: isId ? "Dihitung dari bulan ini" : "Counted from this month" }] : [])
+        .concat(extra > 0 && Number.isFinite(payoffMonths) ? [{ label: isId ? "Tanpa tambahan, lunas dalam" : "Without extra, paid off in", value: duration(baseMonths), sub: savedMonths > 0 ? (isId ? "Tambahan membuatmu lunas " + duration(savedMonths) + " lebih cepat" : "The extra makes you debt-free " + duration(savedMonths) + " sooner") : undefined }] : [])}
+      nextSteps={!Number.isFinite(payoffMonths)
+        ? [isId ? <>Pembayaranmu belum menutup bunga bulanan, jadi utang tidak berkurang. Bayar di atas <b>Rp {formatIDR(Math.ceil(principal * monthlyRate))}/bulan</b>, atau tanyakan opsi restrukturisasi ke bank.</> : <>Your payment doesn't cover the monthly interest, so the debt never shrinks. Pay more than <b>Rp {formatIDR(Math.ceil(principal * monthlyRate))}/month</b>, or ask your bank about restructuring.</>]
+        : principal <= 0 ? []
+        : savedMonths > 0
+          ? [isId ? <>Atur auto-debit tambahan <b>Rp {formatIDR(Math.round(extra))}</b> di tanggal gajian supaya tidak terlewat.</> : <>Set up an auto-debit of <b>Rp {formatIDR(Math.round(extra))}</b> on payday so you don't miss it.</>,
+             isId ? "Kalau punya beberapa utang, arahkan tambahan ke utang dengan bunga tertinggi lebih dulu." : "If you have several debts, put the extra toward the highest-interest one first.",
+             isId ? "Tanyakan ke bank apakah ada biaya pelunasan dipercepat sebelum membayar lebih." : "Ask your bank whether there's an early repayment fee before paying more."]
+          : [isId ? "Coba isi tambahan pembayaran, mis. +Rp 500 rb, untuk melihat seberapa cepat utang lunas." : "Try an extra payment, e.g. +Rp 500k, to see how much sooner you'd be debt-free.",
+             isId ? "Tanyakan ke bank apakah ada biaya pelunasan dipercepat sebelum membayar lebih." : "Ask your bank whether there's an early repayment fee before paying more."]}
       calcId="debt-payoff"
       relatedId="checkup"
     />
@@ -1938,7 +2022,7 @@ function resultLabel(label) {
   }).join(" ");
 }
 
-function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, calcId }) {
+function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, calcId, nextSteps = [] }) {
   const [saved, setSaved] = React.useState(false);
   const [language, setLanguage] = React.useState(getAppLanguage());
 
@@ -1970,6 +2054,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
         live: "Ikut berubah",
         detail: "Rincian hasil",
         seeResult: "Lihat hasil",
+        next: "Langkah berikutnya",
         disclaimer: "Hasil adalah simulasi edukatif berdasarkan angka yang kamu isi, bukan penawaran produk.",
       }
     : {
@@ -1982,6 +2067,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
         live: "Updates live",
         detail: "Result details",
         seeResult: "See result",
+        next: "Next steps",
         disclaimer: "Results are educational estimates based on the numbers you enter, not a product offer.",
       };
 
@@ -2026,6 +2112,10 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
               </div>)}
             </div>}
           </section>}
+          {nextSteps.filter(Boolean).length > 0 && <section className="wp-calc-next" aria-label={copy.next}>
+            <h4>{copy.next}</h4>
+            <ol>{nextSteps.filter(Boolean).map((step, index) => <li key={index}><i>{index + 1}</i><span>{step}</span></li>)}</ol>
+          </section>}
           <div className="wp-calc-actions">
             <Button variant="secondary" size="sm" onClick={save} icon={saved ? <Check size={14} /> : <Plus size={14} />}>
               {saved ? copy.saved : copy.save}
@@ -2057,6 +2147,12 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 .wp-calc-hero-rows{border-top:1px solid rgba(255,255,255,.12);padding-top:10px;margin-top:4px;display:grid;gap:10px}.wp-calc-hero-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:13px}.wp-calc-hero-row span{color:rgba(255,255,255,.66);min-width:0}.wp-calc-hero-row small{display:block;font-size:11.5px;color:rgba(255,255,255,.48);margin-top:2px}.wp-calc-hero-row b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;color:#fff;overflow-wrap:anywhere}
 .wp-calc-disclaimer{margin:0;font-size:11.5px;line-height:1.5;color:var(--calc-muted)}
 .wp-calc-mobile-bar{display:none}
+.wp-calc-label-row{display:inline-flex;align-items:center;gap:6px;min-width:0}.wp-calc-label-row .wp-calc-label{margin-bottom:0}div.wp-calc-label-row{display:flex;margin-bottom:7px}
+.wp-calc-tip-wrap{position:relative;display:inline-flex}.wp-calc-tip{width:18px;height:18px;flex:none;border-radius:50%;border:1px solid var(--calc-border);background:var(--calc-surface);color:var(--calc-muted);font-size:11px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.wp-calc-tip:hover,.wp-calc-tip[aria-expanded="true"]{border-color:var(--calc-emerald);color:var(--calc-text)}
+.wp-calculator .wp-calc-tip-pop{position:fixed;z-index:60;padding:10px 12px;border-radius:12px;background:#16181B;color:#fff!important;font-size:12px!important;font-weight:500!important;line-height:1.5;letter-spacing:0;text-transform:none;font-variant-numeric:normal;box-shadow:0 12px 28px -10px rgba(0,0,0,.45);white-space:normal;text-align:left}.dark .wp-calculator .wp-calc-tip-pop{background:#F3F4F6;color:#111827!important}
+.wp-calc-step{display:grid;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--calc-border)}.wp-calc-step:last-child{border-bottom:0;padding-bottom:0}.wp-calc-step-head{display:flex;gap:10px;align-items:flex-start}.wp-calc-step-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--calc-text);color:var(--calc-card);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}.wp-calc-step-head h4{margin:0;font-size:14px;font-weight:700;color:var(--calc-text);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.wp-calc-step-head p{margin:3px 0 0;font-size:12px;line-height:1.5;color:var(--calc-muted)}.wp-calc-step-body{display:grid;gap:14px;min-width:0}
+.wp-calc-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.wp-calc-chip{border:1px solid var(--calc-border);background:var(--calc-surface);color:var(--calc-text);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer}.wp-calc-chip:hover{border-color:var(--calc-emerald)}.wp-calc-chip.on{background:var(--calc-text);color:var(--calc-card);border-color:var(--calc-text)}
+.wp-calc-next{background:var(--calc-card);border:1px solid var(--calc-border);border-radius:20px;padding:16px 18px}.wp-calc-next h4{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--calc-text)}.wp-calc-next ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}.wp-calc-next li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--calc-text)}.wp-calc-next li i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;background:var(--calc-surface);border:1px solid var(--calc-border);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}.wp-calc-next li b{font-weight:700}
 @media(max-width:1023px){.wp-calc-mobile-bar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:35;align-items:center;justify-content:space-between;gap:10px;background:#16181B;color:#fff;border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 16px 32px -12px rgba(0,0,0,.5)}.wp-calc-mobile-bar span{display:block;font-size:11px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wp-calc-mobile-bar b{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.wp-calc-mobile-bar button{flex:none;border:0;border-radius:99px;background:#4ADE9F;color:#0B2A1D;font-weight:700;font-size:12.5px;padding:10px 14px}.wp-calc-layout{padding-bottom:72px}}.wp-calc-field{display:flex;flex-direction:column}
 .wp-calc-label{display:block;font-size:13px;font-weight:600;letter-spacing:-.005em;color:var(--calc-text);margin-bottom:7px}.wp-calc-affix{height:46px;padding:0 11px;display:flex;align-items:center;background:var(--calc-surface);border:1px solid var(--calc-border);color:var(--calc-muted);font-size:12px}
 .wp-calc-slider-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.wp-calc-slider-head label{font-size:12px;font-weight:600;color:var(--calc-text)}.wp-calc-slider-head span{font-size:12px;font-weight:800;color:var(--calc-text);font-variant-numeric:tabular-nums}.wp-calc-range{width:100%;height:6px;accent-color:var(--calc-emerald);margin:4px 0 10px}
