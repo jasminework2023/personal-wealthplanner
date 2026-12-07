@@ -35,3 +35,11 @@ This avoids sending the original full-resolution phone photo directly to a Verce
 ## If Vercel still shows a red deployment
 
 Open the failed deployment → **Deploy Logs** and capture the first red `Error` line. The Vite build itself can succeed while a later Function/deployment step fails, so the exact red line is needed for that remaining infrastructure issue.
+
+## Login dengan kode email
+
+1. Jalankan `SUPABASE_LOGIN_EMAIL_MIGRATION.sql` di Supabase SQL Editor (tabel `user_sessions` dan `login_attempts`).
+2. Pastikan env Vercel sudah ada: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `TELEGRAM_WEBHOOK_SECRET`.
+3. Tidak perlu mengubah SMTP atau template email di Supabase: kode dibuat oleh Supabase Auth lalu dikirim lewat Resend oleh server.
+4. Masa transisi: biarkan `LEGACY_TOKEN_ACCESS` kosong/`on`. Link lama tetap jalan.
+5. Setelah customer pindah ke login email, set `LEGACY_TOKEN_ACCESS=off` lalu redeploy. Link `?token=` ditolak dan customer diarahkan ke halaman Masuk.

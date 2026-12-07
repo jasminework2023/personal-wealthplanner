@@ -22,6 +22,11 @@ export function DashboardWelcome() {
   const [telegramUrl, setTelegramUrl] = useState("");
   const [telegramLoading, setTelegramLoading] = useState(false);
 
+  // The login page and its API live on the app domain.
+  const loginHref = /^(app\.|localhost|127\.)/.test(window.location.hostname)
+    ? "/login?next=/welcome"
+    : "https://app.wealthplanner.id/login?next=/welcome";
+
   const checkActivation = useCallback(async (silent = false) => {
     if (!token) return;
     if (!silent) setChecking(true);
@@ -152,7 +157,7 @@ export function DashboardWelcome() {
           </p>
         </div>
 
-        {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
+        {error && <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}{/masuk dengan email/i.test(error) && <> <a href={loginHref} className="font-semibold underline">Masuk dengan email</a></>}</div>}
         {success && <div className="mb-4 rounded-xl border border-forest-100 bg-forest-50 px-4 py-3 text-sm text-forest-700">{success}</div>}
 
         {!active && (

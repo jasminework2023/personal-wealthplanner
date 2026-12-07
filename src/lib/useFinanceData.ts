@@ -285,6 +285,12 @@ export function useFinanceData(monthOverride?: string, includeAllMonths = false,
             // refresh) must not blank data that was already loaded for this
             // same token: customers read that as "my data disappeared".
             // Auth failures (401/403/404) still clear everything.
+            if (dashboard.status === 401 && data?.code === "LOGIN_REQUIRED") {
+              // Session expired/revoked, or old link switched off: sign in again.
+              clearStoredToken();
+              window.location.replace(`/login?expired=1&next=${encodeURIComponent(window.location.pathname)}`);
+              return;
+            }
             const authFailure = dashboard.status === 401 || dashboard.status === 403 || dashboard.status === 404;
             if (!authFailure && loadedToken === token) {
               setState((s) => s.isRealData ? { ...s, loading: false, error: data.error || "Gagal memuat data" } : { ...s, loading: false, error: data.error || "Gagal memuat data", isRealData: false, userId: null, assets: emptyAssetData(), transactions: [], budgetByCategory: {} });

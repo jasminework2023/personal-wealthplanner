@@ -18,6 +18,7 @@ import { Checkup } from "./pages/Checkup";
 import { SpouseSharing } from "./pages/SpouseSharing";
 import { Calendar } from "./pages/Calendar";
 import { Community } from "./pages/Community";
+import { Login } from "./pages/Login";
 
 function CalculatorRoute() {
   const navigate = useNavigate();
@@ -56,6 +57,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/dashboard/login" element={<Login />} />
         <Route path="/welcome" element={<DashboardWelcome />} />
         <Route path="/dashboard" element={<DashboardWelcome />} />
         <Route path="/dashboard/welcome" element={<DashboardWelcome />} />

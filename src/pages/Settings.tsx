@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 const API_BASE = "/api";
 import { Check, ExternalLink, GripVertical, Plus, Settings2, Trash2, User as UserIcon, Loader2, RotateCcw, Crown } from "lucide-react";
 import { Card } from "../components/Card";
+import { AccountSecurityCard } from "../components/AccountSecurity";
 import { getDisplayName, setDisplayName } from "../lib/settings";
 import { getAppLanguage, setAppLanguage, type AppLanguage } from "../lib/format";
 import { getStoredToken } from "../lib/useFinanceData";
@@ -231,6 +232,8 @@ export function Settings() {
       </Card>
 
       <div data-tour="spouse-sharing"><SpouseSharing /></div>
+
+      <AccountSecurityCard />
 
       <Card className="max-w-2xl">
         <div data-tour="ai-membership" className="flex items-center gap-3 mb-4">

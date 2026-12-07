@@ -1,3 +1,4 @@
+import { legacyTokenAccessEnabled } from "../lib/session.js";
 import { createClient } from "@supabase/supabase-js";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import crypto from "node:crypto";
@@ -74,10 +75,17 @@ async function parseText(text: string) {
   return parseTransactionText(text);
 }
 
+// Server-to-server calls carry the account's dashboard token. This header lets
+// them through even after old link tokens are switched off for browsers.
+function internalHeaders(): Record<string, string> {
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  return { "Content-Type": "application/json", ...(secret ? { "x-wp-internal": secret } : {}) };
+}
+
 async function addTransaction(token: string, transaction: any) {
   const response = await fetch("https://www.wealthplanner.id/api/add-transaction", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: internalHeaders(),
     body: JSON.stringify({ token, transaction }),
   });
   const data = await response.json().catch(() => ({}));
@@ -103,7 +111,7 @@ async function readReceiptFromTelegram(fileId: string) {
 async function receiptAi(image: string, token: string) {
   const response = await fetch("https://www.wealthplanner.id/api/receipt-ai", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: internalHeaders(),
     body: JSON.stringify({ image, token }),
   });
   const data = await response.json().catch(() => ({}));
@@ -323,7 +331,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
         const blocked = activeUserOrMessage(user);
         if (blocked) await sendMessage(chatId, blocked);
-        else await sendMessage(chatId, `📊 Dashboard kamu:\nhttps://www.wealthplanner.id/dashboard?token=${encodeURIComponent(user.dashboard_token)}`);
+        else await sendMessage(chatId, legacyTokenAccessEnabled()
+          ? `📊 Dashboard kamu:\nhttps://www.wealthplanner.id/dashboard?token=${encodeURIComponent(user.dashboard_token)}`
+          : `📊 Buka dashboard kamu di https://app.wealthplanner.id lalu masuk dengan email pembelian.`);
       } else {
         await handleText(chatId, text);
       }

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { applySessionAuth } from "./lib/session.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const apiDir = join(root, "server", "api");
@@ -92,6 +93,8 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, pathname: st
   const body = await readBody(req);
   const vercelReq: any = Object.assign(req, { url: req.url, query, body, method: req.method });
   const vercelRes = makeResponse(res);
+  const auth = await applySessionAuth(vercelReq, route.split("/")[0] || "");
+  if (!auth.ok) return vercelRes.status(auth.status).json(auth.body);
   await mod.default(vercelReq, vercelRes);
 }
 
