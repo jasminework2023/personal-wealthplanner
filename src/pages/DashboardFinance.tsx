@@ -455,6 +455,17 @@ function StockTracker({
     </AssetListSection>
   );
 }
+const USD_IDR_CACHE_KEY = "wealthplanner_usd_idr_rate";
+const USD_IDR_CACHE_MS = 60 * 60 * 1000;
+function readCachedUsdIdr(maxAgeMs = Infinity): { rate: number; updatedAt: string | null } | null {
+  try {
+    const cached = JSON.parse(localStorage.getItem(USD_IDR_CACHE_KEY) || "null");
+    const rate = Number(cached?.rate);
+    if (!Number.isFinite(rate) || rate <= 0 || !(Date.now() - Number(cached?.savedAt) < maxAgeMs)) return null;
+    return { rate, updatedAt: cached.updatedAt || null };
+  } catch { return null; }
+}
+
 export function DashboardFinance({ initialTab = "networth" }: { initialTab?: "networth" | "income" | "assets" | "cashflow" | "debt" }) {
   const [language, setLanguage] = useState(getAppLanguage());
   useEffect(() => { const update = () => setLanguage(getAppLanguage()); window.addEventListener("wealthplanner:language-changed", update); return () => window.removeEventListener("wealthplanner:language-changed", update); }, []);
@@ -489,8 +500,8 @@ export function DashboardFinance({ initialTab = "networth" }: { initialTab?: "ne
   // Wallet is the source of truth for cash/bank/e-wallet balances; Asset Tracker only aggregates it.
   const liquidAssetsFromDashboard = assets.liquidAssets.map((item) => ({ name: item.name, value: Number(item.value) || 0 }));
   const integratedLiquidTotal = liquidAssetsFromDashboard.reduce((sum, item) => sum + item.value, 0);
-  const [usdIdrRate, setUsdIdrRate] = useState<number>(16300);
-  const [usdIdrUpdatedAt, setUsdIdrUpdatedAt] = useState<string | null>(null);
+  const [usdIdrRate, setUsdIdrRate] = useState<number>(() => readCachedUsdIdr()?.rate ?? 16300);
+  const [usdIdrUpdatedAt, setUsdIdrUpdatedAt] = useState<string | null>(() => readCachedUsdIdr()?.updatedAt ?? null);
 
   useEffect(() => {
     let cancelled = false;
@@ -499,17 +510,18 @@ export function DashboardFinance({ initialTab = "networth" }: { initialTab?: "ne
         const res = await fetch("/api/exchange-rate?from=USD&to=IDR", { cache: "no-store" });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !Number.isFinite(Number(data.rate)) || Number(data.rate) <= 0) return;
+        try { localStorage.setItem(USD_IDR_CACHE_KEY, JSON.stringify({ rate: Number(data.rate), updatedAt: data.updatedAt || null, savedAt: Date.now() })); } catch {}
         if (!cancelled) {
           setUsdIdrRate(Number(data.rate));
           setUsdIdrUpdatedAt(data.updatedAt || null);
         }
       } catch {}
     }
-    void loadUsdIdrRate();
-    const interval = window.setInterval(loadUsdIdrRate, 15 * 60 * 1000);
+    // The upstream rate changes about once a day. Fetch at most once per hour
+    // per browser instead of polling every 15 minutes (each call uses Vercel quota).
+    if (!readCachedUsdIdr(USD_IDR_CACHE_MS)) void loadUsdIdrRate();
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
     };
   }, []);
 
