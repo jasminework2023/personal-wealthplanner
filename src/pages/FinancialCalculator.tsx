@@ -102,24 +102,37 @@ function ScoreRow({ label, value, status, target }) {
 function HelpTip({ text, label }) {
   const [pos, setPos] = React.useState(null);
   const id = React.useId();
+  const btnRef = React.useRef(null);
+  const popRef = React.useRef(null);
   React.useEffect(() => {
     if (!pos) return;
-    const close = () => setPos(null);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => { window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
+    // Di HP, sentuhan kecil atau bilah alamat browser memicu scroll/resize. Tutup hanya bila
+    // halaman benar-benar digulir jauh, atau bila pengguna menyentuh di luar penjelasan.
+    const startY = window.scrollY;
+    const onScroll = () => { if (Math.abs(window.scrollY - startY) > 80) setPos(null); };
+    const onDown = (e) => { if (btnRef.current?.contains(e.target) || popRef.current?.contains(e.target)) return; setPos(null); };
+    const onKey = (e) => { if (e.key === "Escape") setPos(null); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("scroll", onScroll); document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("keydown", onKey); };
   }, [pos]);
   const toggle = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     if (pos) { setPos(null); return; }
     const r = e.currentTarget.getBoundingClientRect();
-    const width = Math.min(260, window.innerWidth - 24);
-    setPos({ top: r.bottom + 6, left: Math.max(12, Math.min(r.left - 10, window.innerWidth - width - 12)), width });
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const width = Math.min(260, vw - 24);
+    const left = Math.max(12, Math.min(r.left - 10, vw - width - 12));
+    // Muncul di atas tanda "?" bila ruang di bawah sempit (mis. tertutup bar hasil di HP).
+    const below = vh - r.bottom;
+    setPos(below < 220 && r.top > below ? { bottom: vh - r.top + 6, left, width } : { top: r.bottom + 6, left, width });
   };
   // Posisi fixed supaya tidak terpotong kartu yang overflow:hidden.
   return <span className="wp-calc-tip-wrap">
-    <button type="button" className="wp-calc-tip" aria-label={"Penjelasan: " + (label || "")} aria-expanded={!!pos} aria-controls={id} onClick={toggle} onKeyDown={(e)=>{if(e.key==="Escape")setPos(null);}} onBlur={()=>setPos(null)}>?</button>
-    {pos&&<span id={id} role="tooltip" className="wp-calc-tip-pop" style={{ top: pos.top, left: pos.left, width: pos.width }}>{text}</span>}
+    <button ref={btnRef} type="button" className="wp-calc-tip" aria-label={"Penjelasan: " + (label || "")} aria-expanded={!!pos} aria-controls={id} onClick={toggle}>?</button>
+    {pos&&<span ref={popRef} id={id} role="tooltip" className="wp-calc-tip-pop" onClick={() => setPos(null)} style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width }}>{text}</span>}
   </span>;
 }
 // Kelompok form bernomor (langkah 1, 2, 3 ...) seperti di mockup kalkulator.
@@ -2340,7 +2353,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 .wp-calc-disclaimer{margin:0;font-size:11.5px;line-height:1.5;color:var(--calc-muted)}
 .wp-calc-mobile-bar{display:none}
 .wp-calc-label-row{display:inline-flex;align-items:center;gap:6px;min-width:0}.wp-calc-label-row .wp-calc-label{margin-bottom:0}div.wp-calc-label-row{display:flex;margin-bottom:7px}
-.wp-calc-tip-wrap{position:relative;display:inline-flex}.wp-calc-tip{width:18px;height:18px;flex:none;border-radius:50%;border:1px solid var(--calc-border);background:var(--calc-surface);color:var(--calc-muted);font-size:11px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.wp-calc-tip:hover,.wp-calc-tip[aria-expanded="true"]{border-color:var(--calc-emerald);color:var(--calc-text)}
+.wp-calc-tip-wrap{position:relative;display:inline-flex}.wp-calc-tip{position:relative;width:18px;height:18px;flex:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:50%;border:1px solid var(--calc-border);background:var(--calc-surface);color:var(--calc-muted);font-size:11px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.wp-calc-tip:after{content:"";position:absolute;inset:-8px}.wp-calc-tip:hover,.wp-calc-tip[aria-expanded="true"]{border-color:var(--calc-emerald);color:var(--calc-text)}
 .wp-calculator .wp-calc-tip-pop{position:fixed;z-index:60;padding:10px 12px;border-radius:12px;background:#16181B;color:#fff!important;font-size:12px!important;font-weight:500!important;line-height:1.5;letter-spacing:0;text-transform:none;font-variant-numeric:normal;box-shadow:0 12px 28px -10px rgba(0,0,0,.45);white-space:normal;text-align:left}.dark .wp-calculator .wp-calc-tip-pop{background:#F3F4F6;color:#111827!important}
 .wp-calc-step{display:grid;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--calc-border)}.wp-calc-step:last-child{border-bottom:0;padding-bottom:0}.wp-calc-step-head{display:flex;gap:10px;align-items:flex-start}.wp-calc-step-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--calc-text);color:var(--calc-card);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}.wp-calc-step-head h4{margin:0;font-size:14px;font-weight:700;color:var(--calc-text);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.wp-calc-step-head p{margin:3px 0 0;font-size:12px;line-height:1.5;color:var(--calc-muted)}.wp-calc-step-body{display:grid;gap:14px;min-width:0}
 .wp-calc-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.wp-calc-chip{border:1px solid var(--calc-border);background:var(--calc-surface);color:var(--calc-text);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer}.wp-calc-chip:hover{border-color:var(--calc-emerald)}.wp-calc-chip.on{background:var(--calc-text);color:var(--calc-card);border-color:var(--calc-text)}
