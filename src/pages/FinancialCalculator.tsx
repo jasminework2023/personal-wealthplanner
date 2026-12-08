@@ -2,7 +2,7 @@
 // @ts-nocheck
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info } from "lucide-react";
+import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info, Trash2 } from "lucide-react";
 import { useFinanceData } from "../lib/useFinanceData";
 import { loadFinancialPlans } from "../lib/financialPlans";
 import { getAppLanguage } from "../lib/format";
@@ -1188,66 +1188,66 @@ function EduCalc({ onSaveResult, onNavigate }) {
 
   const infoText = isId ? "Uang yang harus sudah ada di hari pertama jenjang dimulai. Karena sisa dana tetap diinvestasikan dengan return yang kamu isi sambil dipakai membayar biaya tiap tahun, jumlahnya lebih kecil dari total biaya." : "The amount needed on the first day of this education stage. Because the remaining funds stay invested at your assumed return while annual costs are paid, this amount is lower than the total cost.";
 
-  const renderStage = (item, isCurrent = false) => (
-    <details key={item.id} open={isCurrent ? true : undefined} style={{ borderTop: "1px solid rgb(var(--c-border))", minWidth: 0 }}>
-      <summary style={{ listStyle: "none", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 0", cursor: "pointer", minWidth: 0 }}>
-        <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, flex: "1 1 auto" }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", fontSize: 12, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>
-            {levelLabel(item.level)}{isCurrent && <Tag variant="accent">{isId ? "simulasi saat ini" : "current simulation"}</Tag>}
-          </span>
-          <span style={{ fontSize: 10.5, color: "rgb(var(--c-muted))" }}>{item.startYear}–{item.startYear + item.duration - 1} · {item.duration} {isId ? "tahun" : "years"}</span>
-        </span>
-        <span style={{ display: "flex", alignItems: "center", gap: 7, flex: "0 0 auto" }}>
-          <strong style={{ fontSize: 11.5, textAlign: "right", color: "rgb(var(--c-accent-text))" }}>{rupiah(item.total)}</strong>
-          <span aria-hidden="true" style={{ color: "rgb(var(--c-muted))", fontSize: 12 }}>▾</span>
-        </span>
-      </summary>
+  // Rincian per komponen: memecah total jenjang per komponen biaya dengan rumus yang sama
+  // seperti calculateStage (nominal x (1+inflasi)^tahun dari sekarang x jumlah bayar per tahun).
+  // Jumlah semua komponen = total jenjang. Tidak ada rumus baru.
+  const componentBreakdown = (stage) => {
+    const infl = Math.max(0, Number(stage.inflation) || 0) / 100;
+    return stage.costItems.map((cost, idx) => {
+      const nominal = Math.max(0, Number(cost.amount) || 0);
+      let total = 0;
+      for (let i = 0; i < stage.duration; i++) {
+        const yearsFromNow = Math.max(0, stage.startYear + i - currentYear);
+        const payments = cost.frequency === "once" ? (i === 0 ? 1 : 0) : paymentCount(cost.frequency);
+        total += nominal * Math.pow(1 + infl, yearsFromNow) * payments;
+      }
+      return { key: `${cost.id}-${idx}`, name: costNameLabel(cost.name) || (isId ? "Biaya" : "Cost"), frequency: cost.frequency, nominal, total };
+    });
+  };
+  const frequencyNote = (cost, years) => cost.frequency === "once"
+    ? (isId ? "sekali, awal jenjang" : "once, at the start")
+    : `${frequencyLabel(cost.frequency).toLowerCase()} · ${paymentCount(cost.frequency)}x/${isId ? "thn" : "yr"} × ${years} ${isId ? "thn" : "yrs"}`;
 
-      <div style={{ padding: "2px 0 12px", fontSize: 12, minWidth: 0 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: "rgb(var(--c-muted))", textTransform: "uppercase", letterSpacing: ".04em", margin: "2px 0 4px" }}>{isId ? "Detail simulasi" : "Simulation details"}</div>
-        {item.costItems.map((cost, i) => (
-          <div key={`${cost.id}-${i}`} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "5px 0", borderBottom: "1px dashed rgb(var(--c-border))" }}>
-            <span style={{ color: "rgb(var(--c-muted))", minWidth: 0, overflowWrap: "anywhere" }}>{cost.name || (isId ? "Biaya" : "Cost")} ({frequencyLabel(cost.frequency).toLowerCase()})</span>
-            <strong style={{ fontWeight: 600, textAlign: "right", flex: "0 0 auto" }}>{rupiah(cost.amount)}</strong>
-          </div>
-        ))}
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "5px 0", borderBottom: "1px dashed rgb(var(--c-border))" }}>
-          <span style={{ color: "rgb(var(--c-muted))" }}>{isId ? "Mulai pendidikan" : "Education starts"}</span><strong>{item.startYear}</strong>
+  const stageColor = (level) => ({ TK: "#6EE7B7", SD: "#34D399", SMP: "#0E9F6E", SMA: "#60A5FA", Kuliah: "#2563EB" }[level] || "#9CA3AF");
+  const renderStageBody = (item, isCurrent) => {
+    const parts = componentBreakdown(item);
+    let running = 0;
+    const years = item.yearlyCosts.map((y, i) => { running += y.cost; return { ...y, n: i + 1, cumulative: running }; });
+    return <div className="wp-edu-stage-body">
+      <div className="wp-kpr-detail-grid">
+        <div className="wp-edu-sub">
+          <h5>{isId ? "Per komponen biaya" : "By cost item"}</h5>
+          <div className="wp-edu-table-wrap"><table className="wp-edu-table">
+            <thead><tr><th>{isId ? "Komponen" : "Item"}</th><th>{isId ? "Harga hari ini" : "Today"}</th><th>{isId ? "Total jenjang" : "Stage total"}</th></tr></thead>
+            <tbody>{parts.map((c) => <tr key={c.key}>
+              <td>{c.name}<small>{frequencyNote(c, item.duration)}</small></td>
+              <td>{rupiah(c.nominal)}</td>
+              <td className="is-strong">{rupiah(c.total)}</td>
+            </tr>)}</tbody>
+            <tfoot><tr><td>Total</td><td></td><td className="is-accent">{rupiah(item.total)}</td></tr></tfoot>
+          </table></div>
+          <p className="wp-edu-p">{isId ? `Total jenjang sudah termasuk kenaikan biaya ${item.inflation}%/tahun.` : `Stage total includes ${item.inflation}%/year cost increases.`}</p>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "5px 0", borderBottom: "1px dashed rgb(var(--c-border))" }}>
-          <span style={{ color: "rgb(var(--c-muted))" }}>{isId ? "Durasi pendidikan" : "Education duration"}</span><strong>{item.duration} {isId ? "tahun" : "years"}</strong>
+        <div className="wp-edu-sub">
+          <h5>{isId ? "Per tahun" : "Per year"}</h5>
+          <div className="wp-edu-table-wrap"><table className="wp-edu-table">
+            <thead><tr><th>{isId ? "Tahun" : "Year"}</th><th>{isId ? "Ke" : "No."}</th><th>{isId ? "Biaya" : "Cost"}</th><th>{isId ? "Kumulatif" : "Cumulative"}</th></tr></thead>
+            <tbody>{years.map((y) => <tr key={y.year}>
+              <td className="is-strong">{y.year}</td>
+              <td className="is-muted">{y.n}</td>
+              <td className="is-strong">{rupiah(y.cost)}</td>
+              <td className="is-muted">{rupiah(y.cumulative)}</td>
+            </tr>)}</tbody>
+          </table></div>
+          <p className="wp-edu-p">{isId ? `Dana siap saat mulai lebih kecil dari total karena sisa dana tetap tumbuh ${item.returnRate}%/tahun selama dipakai.` : `The fund needed at the start is lower than the total because the rest keeps growing ${item.returnRate}%/year while it is used.`}</p>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "7px 0 5px", marginTop: 3, borderTop: "1px solid rgb(var(--c-border))" }}>
-          <strong style={{ color: "rgb(var(--c-accent-text))" }}>{isId ? "Total kebutuhan" : "Total cost"} {levelLabel(item.level)}</strong>
-          <strong style={{ color: "rgb(var(--c-accent-text))", textAlign: "right" }}>{rupiah(item.total)}</strong>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, padding: "6px 0", borderBottom: "1px dashed rgb(var(--c-border))" }}>
-          <span style={{ color: "rgb(var(--c-muted))", flex: "1 1 auto", minWidth: 0 }}>
-            {isId ? "Dana yang perlu terkumpul saat" : "Funds needed when"} {levelLabel(item.level)} {isId ? "dimulai" : "starts"}
-            <details style={{ display: "inline-block", verticalAlign: "middle", marginLeft: 4, position: "relative" }}>
-              <summary aria-label={isId ? "Penjelasan dana yang perlu terkumpul" : "Explanation of funds needed"} style={{ listStyle: "none", display: "inline-grid", placeItems: "center", width: 16, height: 16, borderRadius: "50%", background: "rgb(var(--c-forest-50))", color: "rgb(var(--c-accent-text))", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>!</summary>
-              <div style={{ position: "absolute", zIndex: 5, top: 21, left: 0, width: "min(270px, 75vw)", padding: 10, borderRadius: 10, border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", fontSize: 11, lineHeight: 1.5, boxShadow: "0 4px 12px rgba(0,0,0,.08)" }}>{infoText}</div>
-            </details>
-          </span>
-          <strong style={{ textAlign: "right", flex: "0 0 auto" }}>{rupiah(item.requiredAtStart)}</strong>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "6px 0", borderBottom: "1px dashed rgb(var(--c-border))" }}>
-          <span style={{ color: "rgb(var(--c-muted))" }}>{isId ? "Perlu menabung / bulan" : "Monthly savings needed"}<span style={{ display: "block", fontSize: 10.5, marginTop: 2 }}>{item.monthsUntilStart} {isId ? "bulan sampai" : "months until"} {levelLabel(item.level)} {isId ? "dimulai" : "starts"}</span></span>
-          <strong style={{ textAlign: "right", flex: "0 0 auto" }}>{item.monthsUntilStart === 0 ? isId ? "Segera disiapkan" : "Prepare now" : rupiah(item.monthlySaving)}</strong>
-        </div>
-        <div style={{ fontSize: 11, fontWeight: 700, color: "rgb(var(--c-muted))", textTransform: "uppercase", letterSpacing: ".04em", margin: "12px 0 4px" }}>{isId ? "Proyeksi biaya per tahun" : "Annual cost projection"}</div>
-        <div style={{ overflowX: "auto", width: "100%" }}>
-          <table style={{ width: "100%", minWidth: 220, borderCollapse: "collapse", fontSize: 12 }}>
-            <thead><tr style={{ borderBottom: "1px solid rgb(var(--c-border))" }}><th style={{ textAlign: "left", padding: "5px 0", color: "rgb(var(--c-muted))" }}>{isId ? "Tahun" : "Year"}</th><th style={{ textAlign: "right", padding: "5px 0", color: "rgb(var(--c-muted))" }}>{isId ? "Estimasi biaya" : "Estimated cost"}</th></tr></thead>
-            <tbody>{item.yearlyCosts.map((yearItem) => <tr key={yearItem.year} style={{ borderBottom: "1px dashed rgb(var(--c-border))" }}><td style={{ padding: "5px 0" }}>{yearItem.year}</td><td style={{ padding: "5px 0", textAlign: "right" }}>{rupiah(yearItem.cost)}</td></tr>)}</tbody>
-          </table>
-        </div>
-        {!isCurrent && <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}><button type="button" onClick={() => removeEducationPlan(item.id)} style={{ border: 0, background: "transparent", color: "rgb(var(--c-down))", fontSize: 11, cursor: "pointer" }}>{isId ? "Hapus jenjang" : "Remove stage"}</button></div>}
       </div>
-    </details>
-  );
+      {!isCurrent && <div className="wp-edu-stage-actions"><button type="button" className="wp-edu-remove" onClick={() => removeEducationPlan(item.id)}><Trash2 size={13} />{isId ? "Hapus jenjang ini" : "Remove this stage"}</button></div>}
+    </div>;
+  };
 
   const nearestStage = [...educationPlans, currentStage].sort((a, b) => a.startYear - b.startYear)[0];
+  const allStages = [...educationPlans, { ...currentStage, id: "current" }];
 
   return <CalcLayout
     inputs={<>
@@ -1266,46 +1266,75 @@ function EduCalc({ onSaveResult, onNavigate }) {
       <Slider label={isId ? "Durasi pendidikan" : "Education duration"} value={duration} onChange={setDuration} min={1} max={12} step={1} format={(v) => `${v} ${isId ? "tahun" : "years"}`} />
       </FormStep>
       <FormStep n={2} title={isId ? "Rincian biaya (harga hari ini)" : "Cost breakdown (today's prices)"} desc={isId ? "Atur komponen biaya dan frekuensi pembayaran sesuai kondisi sekolah/kampus." : "Set cost items and payment frequency based on your school or university."}>
-      <div className="card" style={{ background: "rgb(var(--c-cream))", padding: 14 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: "rgb(var(--c-charcoal))", marginBottom: 10 }}>{isId ? "Komponen biaya" : "Cost items"}</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {costItems.map((item) => <div key={item.id} style={{ border: "1px solid rgb(var(--c-border))", borderRadius: 10, padding: 8, minWidth: 0, boxSizing: "border-box" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.1fr) minmax(0, .9fr)", gap: 6, alignItems: "center" }}>
-              <input value={costNameLabel(item.name)} onChange={(e) => updateCostItem(item.id, { name: e.target.value })} placeholder={isId ? "Nama biaya" : "Cost name"} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", borderRadius: 8, padding: "8px 9px", border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", fontSize: 12, fontWeight: 500 }} />
-              <div style={{ minWidth: 0 }}><NumberInput label="" prefix="Rp" value={item.amount} onChange={(v) => updateCostItem(item.id, { amount: v })} step={100000} /></div>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
-              <select value={item.frequency} onChange={(e) => updateCostItem(item.id, { frequency: e.target.value })} style={{ flex: 1, minWidth: 0, boxSizing: "border-box", borderRadius: 8, padding: "8px 9px", border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", fontSize: 12, fontWeight: 500 }}>
-                {frequencyOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-              {costItems.length > 1 && <button type="button" onClick={() => removeCostItem(item.id)} style={{ border: 0, background: "transparent", color: "rgb(var(--c-down))", fontSize: 11, cursor: "pointer" }}>{isId ? "Hapus" : "Remove"}</button>}
-            </div>
-            <div style={{ fontSize: 10, color: "rgb(var(--c-muted))", marginTop: 5 }}>{item.frequency === "once" ? (isId ? "Dibayar satu kali pada awal jenjang." : "Paid once at the start of the stage.") : (isId ? `${paymentCount(item.frequency)}x per tahun selama ${safeDuration} tahun.` : `${paymentCount(item.frequency)}x per year for ${safeDuration} years.`)}</div>
-          </div>)}
+      <div className="wp-edu-costs">
+        <div className="wp-edu-list">
+        <div className="wp-edu-list-head" aria-hidden="true"><span>{isId ? "Komponen" : "Item"}</span><span>{isId ? "Nominal" : "Amount"}</span><span>{isId ? "Frekuensi" : "Frequency"}</span><span></span></div>
+        {costItems.map((item) => <div key={item.id} className="wp-edu-cost">
+          <input className="wp-edu-input wp-edu-name" aria-label={isId ? "Nama biaya" : "Cost name"} value={costNameLabel(item.name)} onChange={(e) => updateCostItem(item.id, { name: e.target.value })} placeholder={isId ? "Nama biaya" : "Cost name"} />
+          <div className="wp-edu-amount"><NumberInput label="" prefix="Rp" value={item.amount} onChange={(v) => updateCostItem(item.id, { amount: v })} step={100000} /></div>
+          <select className="wp-edu-input wp-edu-freq" aria-label={isId ? "Frekuensi bayar" : "Payment frequency"} value={item.frequency} onChange={(e) => updateCostItem(item.id, { frequency: e.target.value })}>
+            {frequencyOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+          <div className="wp-edu-delcell">{costItems.length > 1 && <button type="button" className="wp-edu-del" onClick={() => removeCostItem(item.id)} aria-label={(isId ? "Hapus " : "Remove ") + costNameLabel(item.name)} title={isId ? "Hapus" : "Remove"}><Trash2 size={15} /></button>}</div>
+          <div className="wp-edu-cost-hint">{item.frequency === "once" ? (isId ? "Dibayar satu kali pada awal jenjang." : "Paid once at the start of the stage.") : (isId ? `${paymentCount(item.frequency)}x per tahun selama ${safeDuration} tahun · ${rupiah((Number(item.amount) || 0) * paymentCount(item.frequency))}/tahun (harga hari ini)` : `${paymentCount(item.frequency)}x per year for ${safeDuration} years · ${rupiah((Number(item.amount) || 0) * paymentCount(item.frequency))}/year (today's price)`)}</div>
+        </div>)}
         </div>
-        <button type="button" onClick={addCostItem} style={{ marginTop: 10, border: "1px dashed rgb(var(--c-border))", background: "transparent", color: "rgb(var(--c-accent-text))", borderRadius: 9, padding: "8px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>{isId ? "+ Tambah komponen biaya" : "+ Add cost item"}</button>
+        <button type="button" className="wp-edu-add" onClick={addCostItem}><Plus size={14} />{isId ? "Tambah komponen biaya" : "Add cost item"}</button>
       </div>
       </FormStep>
       <FormStep n={3} title={isId ? "Asumsi" : "Assumptions"}>
       <Slider label={isId ? "Inflasi / kenaikan biaya pendidikan" : "Education cost inflation"} help={isId ? "Perkiraan kenaikan biaya sekolah per tahun. Biaya pendidikan bisa naik lebih cepat dari inflasi umum; cek kenaikan uang sekolah beberapa tahun terakhir di sekolah tujuan." : "Expected yearly increase in school fees. Education costs can rise faster than general inflation; check the school's fee increases over recent years."} value={inflation} onChange={setInflation} min={0} max={15} step={0.5} format={(v) => `${v}%/${isId ? "tahun" : "year"}`} />
       <Slider label={isId ? "Estimasi return investasi" : "Estimated investment return"} help={isId ? "Imbal hasil tahunan dari tempat dana pendidikan disimpan (tabungan, deposito, reksa dana). Tidak dijamin; pakai angka yang konservatif." : "Yearly return from where the education fund is kept (savings, deposits, mutual funds). Not guaranteed; use a conservative number."} value={returnRate} onChange={setReturnRate} min={0} max={15} step={0.5} format={(v) => `${v}%/tahun`} />
       </FormStep>
-      <div className="card" style={{ background: "rgb(var(--c-cream))", padding: 14 }}>
-        <div style={{ fontSize: 11, color: "rgb(var(--c-muted))", marginBottom: 5 }}>{isId ? "Simulasi saat ini" : "Current simulation"}</div>
+      <div className="wp-edu-sim">
+        <div style={{ fontSize: 11, color: "var(--calc-muted)", marginBottom: 5 }}>{isId ? "Simulasi saat ini" : "Current simulation"}</div>
         <div style={{ fontSize: 14, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{educationLevel} · {safeStartYear}–{safeStartYear + safeDuration - 1}</div>
         <div style={{ fontSize: 14, fontWeight: 700, color: "rgb(var(--c-accent-text))", marginTop: 4 }}>{rupiah(currentStage.total)}</div>
       </div>
       <Button onClick={addEducationPlan} icon={<Plus size={15} />} iconRight={<ArrowRight size={14} />}>{isId ? "Tambahkan" : "Add"} {levelLabel(educationLevel)}</Button>
     </>}
     results={<>
-      <ResultTile label={isId ? "TOTAL KEBUTUHAN PENDIDIKAN (GABUNGAN)" : "TOTAL EDUCATION FUND NEEDED (COMBINED)"} value={rupiah(totalEducationNeed)} sub={isId ? `${educationPlans.length} jenjang tersimpan + simulasi ${levelLabel(educationLevel)} saat ini` : `${educationPlans.length} saved stages + current ${levelLabel(educationLevel)} simulation`} />
-      <div className="card" style={{ marginTop: 16, padding: 14, minWidth: 0 }}>
-        <h4 style={{ margin: "0 0 4px", fontSize: 14 }}>{isId ? "Rencana pendidikan" : "Education plan"}</h4>
-        {educationPlans.map((item) => renderStage(item))}
-        {renderStage({ ...currentStage, id: "current-education-simulation" }, true)}
+      <section className="wp-edu-recap" aria-label={isId ? "Rekap dana pendidikan" : "Education fund summary"}>
+        <div className="wp-edu-recap-top">
+          <div className="min-w-0">
+            <span>{isId ? "Total dana pendidikan" : "Total education fund"}{childName.trim() ? ` · ${childName.trim()}` : ""}</span>
+            <b>{rupiah(totalEducationNeed)}</b>
+            <small>{allStages.length} {isId ? "jenjang" : (allStages.length === 1 ? "stage" : "stages")} · {Math.min(...allStages.map((x) => x.startYear))}–{Math.max(...allStages.map((x) => x.startYear + x.duration - 1))}</small>
+          </div>
+          {nearestStage && <div className="wp-edu-recap-side">
+            <span>{isId ? "Mulai menabung" : "Start saving"}</span>
+            <b>{nearestStage.monthsUntilStart === 0 ? (isId ? "Siapkan sekarang" : "Prepare now") : `${rupiah(nearestStage.monthlySaving)}/${isId ? "bln" : "mo"}`}</b>
+            <small>{isId ? "untuk" : "for"} {levelLabel(nearestStage.level)} ({nearestStage.startYear})</small>
+          </div>}
+        </div>
+        <div className="wp-edu-bar" aria-hidden="true">{allStages.map((st) => <i key={st.id} style={{ flexGrow: Math.max(st.total, 1), background: stageColor(st.level) }} />)}</div>
+        <div className="wp-edu-legend">{allStages.map((st) => <span key={st.id}><i style={{ background: stageColor(st.level) }} />{levelLabel(st.level)} {totalEducationNeed > 0 ? Math.round(st.total / totalEducationNeed * 100) : 0}%</span>)}</div>
+      </section>
+      <div className="wp-edu-stages">
+        {allStages.map((st) => {
+          const isCurrent = st.id === "current";
+          return <details key={st.id} className="wp-edu-stage" open={isCurrent ? true : undefined}>
+            <summary>
+              <div className="wp-edu-stage-name">
+                <i style={{ background: stageColor(st.level) }} />
+                <div className="min-w-0">
+                  <b>{levelLabel(st.level)}</b>{isCurrent && <em>{isId ? "simulasi" : "simulation"}</em>}
+                  <small>{st.startYear}–{st.startYear + st.duration - 1} · {st.duration} {isId ? "tahun" : "years"}</small>
+                </div>
+              </div>
+              <div className="wp-edu-stage-nums">
+                <div><span>{isId ? "Total biaya" : "Total cost"}</span><b>{rupiah(st.total)}</b></div>
+                <div><span className="wp-calc-label-row" onClick={(e) => e.preventDefault()}>{isId ? "Dana siap saat mulai" : "Fund at start"}<HelpTip label={isId ? "Dana siap saat mulai" : "Fund at start"} text={infoText} /></span><b>{rupiah(st.requiredAtStart)}</b></div>
+                <div><span>{isId ? "Tabungan/bulan" : "Saving/month"}</span><b className="is-accent">{st.monthsUntilStart === 0 ? (isId ? "Siapkan sekarang" : "Prepare now") : rupiah(st.monthlySaving)}</b></div>
+              </div>
+              <ChevronRight size={16} className="wp-edu-chev" aria-hidden="true" />
+            </summary>
+            {renderStageBody(st, isCurrent)}
+          </details>;
+        })}
       </div>
-      <div style={{ marginTop: 16, padding: "12px 16px", background: "rgb(var(--c-cream))", borderRadius: 14, fontSize: 11, color: "rgb(var(--c-muted))", lineHeight: 1.55 }}>{isId ? "Catatan: uang pangkal sekali bayar dihitung di tahun pertama. Biaya lain mengikuti frekuensi pembayaran × durasi. Inflasi dan return adalah asumsi, sesuaikan." : "Note: one-time entrance fees are counted in the first year. Other costs follow the selected payment frequency × duration. Inflation and returns are assumptions; adjust as needed."}</div>
-      <a href="https://www.wealthplanner.id/konsultasiasuransi" target="_blank" rel="noopener noreferrer" style={{ display: "block", marginTop: 12, textAlign: "center", padding: "14px 16px", borderRadius: 14, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, textDecoration: "none" }}>{isId ? "Diskusikan rencana keuanganmu" : "Discuss Your Plan"} →</a>
+      <div className="wp-edu-note">{isId ? "Catatan: uang pangkal sekali bayar dihitung di tahun pertama. Biaya lain mengikuti frekuensi pembayaran × durasi. Inflasi dan return adalah asumsi, sesuaikan." : "Note: one-time entrance fees are counted in the first year. Other costs follow the selected payment frequency × duration. Inflation and returns are assumptions; adjust as needed."}</div>
+      <a className="wp-edu-cta" href="https://www.wealthplanner.id/konsultasiasuransi" target="_blank" rel="noopener noreferrer">{isId ? "Diskusikan rencana keuanganmu" : "Discuss Your Plan"} →</a>
     </>}
     onSave={() => onSaveResult({
       id: "edu",
@@ -2337,6 +2366,44 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 .wp-calc-hero-list{display:flex;flex-direction:column}.wp-calc-hero-li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.12);font-size:13px}.wp-calc-hero-li span{color:rgba(255,255,255,.78);min-width:0}.wp-calc-hero-li b{font-weight:700;color:#fff;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.wp-calc-hero-li.strong b{font-size:16px;font-weight:800}
 .wp-kpr-detail-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}.wp-calculator .wp-kpr-card{padding:16px;min-width:0;margin:0}@media(min-width:1024px){.wp-kpr-detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wp-kpr-table-wrap{max-height:700px}}@media(max-width:640px){.wp-kpr-table td,.wp-kpr-table th{padding:7px 7px;font-size:11px}}
 .wp-kpr-table-wrap{max-height:560px;overflow:auto;border:1px solid var(--calc-border);border-radius:12px}.wp-kpr-table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}.wp-kpr-table th{position:sticky;top:0;background:var(--calc-surface);color:var(--calc-muted);font-weight:700;text-align:right;padding:8px 10px;white-space:nowrap}.wp-kpr-table td{padding:7px 10px;text-align:right;white-space:nowrap;color:var(--calc-text);border-top:1px solid var(--calc-border)}.wp-kpr-table th:first-child,.wp-kpr-table td:first-child{text-align:center;font-weight:700}.wp-kpr-table td:nth-child(2){font-weight:700}.wp-kpr-table-short{max-height:none!important}.wp-kpr-table-short .wp-kpr-table td,.wp-kpr-table-short .wp-kpr-table th{padding-left:8px;padding-right:8px}.wp-kpr-table td.wp-kpr-win{color:var(--calc-emerald);font-weight:700}.wp-kpr-table tr.wp-kpr-sep td{text-align:left;font-weight:700;font-size:11px;color:var(--calc-emerald);background:var(--calc-surface)}
+.wp-edu-costs{display:grid;gap:8px;container-type:inline-size}
+.wp-edu-list{background:var(--calc-surface);border:1px solid var(--calc-border);border-radius:16px;overflow:hidden}
+.wp-edu-list-head{display:none}
+.wp-edu-cost{display:grid;grid-template-columns:minmax(0,1fr) 104px 32px;grid-template-areas:"name name del" "amount freq freq" "hint hint hint";gap:6px 8px;align-items:center;padding:10px 12px;min-width:0}
+.wp-edu-cost+.wp-edu-cost{border-top:1px solid var(--calc-border)}
+.wp-edu-name{grid-area:name}.wp-edu-amount{grid-area:amount;min-width:0}.wp-edu-freq{grid-area:freq}.wp-edu-delcell{grid-area:del;display:flex;justify-content:center}.wp-edu-cost-hint{grid-area:hint}
+@container (min-width:520px){.wp-edu-list-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(112px,.75fr) 32px;gap:8px;padding:9px 12px 0;font-size:11px;font-weight:600;color:var(--calc-muted)}.wp-edu-cost{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(112px,.75fr) 32px;grid-template-areas:"name amount freq del" "hint hint hint hint";padding:8px 12px}.wp-edu-list-head+.wp-edu-cost{padding-top:6px}}
+@container (max-width:260px){.wp-edu-cost{grid-template-columns:minmax(0,1fr) 32px;grid-template-areas:"name del" "amount amount" "freq freq" "hint hint"}}
+.wp-calculator .wp-edu-cost .wp-edu-input{height:40px;min-height:40px;width:100%;min-width:0;box-sizing:border-box;border-radius:12px;padding:0 12px;font-size:13px;font-weight:600;font-family:Inter,system-ui,sans-serif;background:var(--calc-card)!important;color:var(--calc-text)!important;-webkit-text-fill-color:var(--calc-text);border:1px solid var(--calc-border)!important;outline:none}
+.wp-calculator .wp-edu-cost .wp-edu-input:focus{border-color:var(--calc-emerald)!important}.wp-calculator .wp-edu-cost select.wp-edu-input{font-weight:500;cursor:pointer}
+.wp-edu-amount .wp-calc-field>label{display:none}.wp-calculator .wp-edu-cost .wp-calc-affix{height:40px;box-sizing:border-box;padding:0 4px 0 12px;background:var(--calc-card)!important;border-color:var(--calc-border)!important;color:var(--calc-muted)}.wp-calculator .wp-edu-cost .wp-calc-field input[inputmode="numeric"]{height:40px;min-height:40px;font-size:14px;font-weight:800;padding-left:4px;background:var(--calc-card)!important;color:var(--calc-text)!important;-webkit-text-fill-color:var(--calc-text);border-color:var(--calc-border)!important;border-left:0!important}
+.wp-edu-cost-hint{font-size:11px;line-height:1.4;color:var(--calc-muted);padding:0 2px}
+.wp-edu-del{flex:none;width:32px;height:32px;display:inline-grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--calc-muted);cursor:pointer}.wp-edu-del:hover{background:var(--calc-card);color:var(--calc-danger)}
+.wp-edu-add{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;height:40px;border:1px dashed var(--calc-border);border-radius:14px;background:transparent;color:var(--calc-positive);font-size:12.5px;font-weight:700;cursor:pointer}.wp-edu-add:hover{border-color:var(--calc-emerald)}
+.wp-edu-recap{background:var(--calc-card);border:1px solid var(--calc-border);border-radius:20px;padding:20px;display:grid;gap:14px;color:var(--calc-text)}
+.wp-edu-recap-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}.wp-edu-recap-top span{display:block;font-size:12.5px;font-weight:600;color:var(--calc-muted)}
+.wp-edu-recap-top b{display:block;margin-top:4px;font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.03em;color:var(--calc-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.wp-edu-recap-top small{display:block;margin-top:4px;font-size:12px;color:var(--calc-muted)}
+.wp-edu-recap-side{text-align:right}.wp-edu-recap-side b{font-size:17px;letter-spacing:-.01em;color:var(--calc-positive)}
+.wp-edu-bar{display:flex;gap:3px;height:10px;border-radius:999px;overflow:hidden;background:var(--calc-surface)}.wp-edu-bar i{display:block;flex-basis:0;min-width:6px}
+.wp-edu-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--calc-muted)}.wp-edu-legend span{display:inline-flex;align-items:center;gap:6px}.wp-edu-legend i,.wp-edu-stage-name>i{width:9px;height:9px;border-radius:50%;flex:none}
+.wp-edu-stages{display:grid;gap:10px;margin-top:12px}.wp-edu-stage{background:var(--calc-card);border:1px solid var(--calc-border);border-radius:18px;min-width:0;overflow:hidden}
+.wp-edu-stage>summary{list-style:none;display:grid;grid-template-columns:minmax(130px,.8fr) minmax(0,2.4fr) 18px;align-items:center;gap:14px;padding:14px 16px;cursor:pointer}.wp-edu-stage>summary::-webkit-details-marker{display:none}
+.wp-edu-stage-name{display:flex;align-items:center;gap:10px;min-width:0}.wp-edu-stage-name b{font-size:15px;font-weight:700;color:var(--calc-text)}.wp-edu-stage-name em{font-style:normal;margin-left:7px;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--calc-surface);color:var(--calc-positive);vertical-align:2px}.wp-edu-stage-name small{display:block;margin-top:2px;font-size:11.5px;color:var(--calc-muted)}
+.wp-edu-stage-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.wp-edu-stage-nums>div{min-width:0;text-align:right}.wp-edu-stage-nums span{display:block;font-size:11px;font-weight:600;color:var(--calc-muted);margin-bottom:3px}.wp-edu-stage-nums span.wp-calc-label-row{display:flex;justify-content:flex-end}
+.wp-edu-stage-nums b{display:block;font-size:14px;font-weight:800;color:var(--calc-text);font-variant-numeric:tabular-nums;white-space:nowrap}.wp-edu-stage-nums b.is-accent{color:var(--calc-positive)}
+.wp-edu-chev{color:var(--calc-muted);transition:transform .15s}.wp-edu-stage[open] .wp-edu-chev{transform:rotate(90deg)}
+.wp-edu-stage-body{border-top:1px solid var(--calc-border);padding:14px 16px 16px}.wp-edu-sub{min-width:0}.wp-edu-sub h5{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--calc-text)}
+.wp-edu-p{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:var(--calc-muted)}
+.wp-edu-table-wrap{overflow:auto;border:1px solid var(--calc-border);border-radius:12px}.wp-edu-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.wp-calculator .wp-edu-table th{background:var(--calc-surface);color:var(--calc-muted);font-size:11px;font-weight:700;text-align:right;padding:8px 10px;white-space:nowrap}.wp-calculator .wp-edu-table td{padding:8px 10px;text-align:right;white-space:nowrap;color:var(--calc-text);border-top:1px solid var(--calc-border)}
+.wp-calculator .wp-edu-table th:first-child,.wp-calculator .wp-edu-table td:first-child{text-align:left}.wp-edu-table td:first-child{white-space:normal;font-weight:600}.wp-edu-table td small{display:block;margin-top:1px;font-size:10.5px;font-weight:500;color:var(--calc-muted)}
+.wp-calculator .wp-edu-table td.is-strong{font-weight:700}.wp-calculator .wp-edu-table td.is-muted{color:var(--calc-muted)}.wp-calculator .wp-edu-table td.is-accent{color:var(--calc-positive);font-weight:800}.wp-calculator .wp-edu-table tfoot td{background:var(--calc-surface);font-weight:800}
+.wp-edu-stage-actions{display:flex;justify-content:flex-end;margin-top:10px}.wp-edu-remove{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--calc-danger);font-size:12px;font-weight:600;cursor:pointer;padding:4px 2px}
+.wp-edu-sim{background:var(--calc-surface);border:1px solid var(--calc-border);border-radius:16px;padding:14px}
+.wp-edu-note{margin-top:12px;padding:12px 14px;background:var(--calc-surface);border-radius:14px;font-size:11.5px;line-height:1.55;color:var(--calc-muted)}
+.wp-calculator a.wp-edu-cta{display:block;margin-top:12px;text-align:center;padding:14px 16px;border-radius:14px;background:var(--calc-primary);color:var(--calc-primary-ink)!important;font-weight:700;text-decoration:none}
+@media(max-width:760px){.wp-edu-stage>summary{grid-template-columns:minmax(0,1fr) 18px;gap:10px;padding:14px}.wp-edu-stage-nums{grid-column:1/-1;grid-row:2;grid-template-columns:1fr;gap:6px;padding-top:10px;border-top:1px solid var(--calc-border)}.wp-edu-stage-nums>div{display:flex;justify-content:space-between;align-items:center;gap:10px}.wp-edu-stage-nums span{margin:0}.wp-edu-stage-body{padding:12px 14px 14px}.wp-edu-recap{padding:16px}.wp-edu-recap-side{text-align:left}}
+@media(max-width:640px){.wp-calculator .wp-edu-table td,.wp-calculator .wp-edu-table th{padding:7px 8px;font-size:11px}.wp-edu-table td:first-child{min-width:108px}}
 .wp-calc-disclaimer{margin:0;font-size:11.5px;line-height:1.5;color:var(--calc-muted)}
 .wp-calc-mobile-bar{display:none}
 .wp-calc-label-row{display:inline-flex;align-items:center;gap:6px;min-width:0}.wp-calc-label-row .wp-calc-label{margin-bottom:0}div.wp-calc-label-row{display:flex;margin-bottom:7px}
