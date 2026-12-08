@@ -1267,19 +1267,18 @@ function EduCalc({ onSaveResult, onNavigate }) {
       </FormStep>
       <FormStep n={2} title={isId ? "Rincian biaya (harga hari ini)" : "Cost breakdown (today's prices)"} desc={isId ? "Atur komponen biaya dan frekuensi pembayaran sesuai kondisi sekolah/kampus." : "Set cost items and payment frequency based on your school or university."}>
       <div className="wp-edu-costs">
+        <div className="wp-edu-list">
+        <div className="wp-edu-list-head" aria-hidden="true"><span>{isId ? "Komponen" : "Item"}</span><span>{isId ? "Nominal" : "Amount"}</span><span>{isId ? "Frekuensi" : "Frequency"}</span><span></span></div>
         {costItems.map((item) => <div key={item.id} className="wp-edu-cost">
-          <div className="wp-edu-cost-top">
-            <input className="wp-edu-input wp-edu-name" aria-label={isId ? "Nama biaya" : "Cost name"} value={costNameLabel(item.name)} onChange={(e) => updateCostItem(item.id, { name: e.target.value })} placeholder={isId ? "Nama biaya" : "Cost name"} />
-            {costItems.length > 1 && <button type="button" className="wp-edu-del" onClick={() => removeCostItem(item.id)} aria-label={(isId ? "Hapus " : "Remove ") + costNameLabel(item.name)} title={isId ? "Hapus" : "Remove"}><Trash2 size={15} /></button>}
-          </div>
-          <div className="wp-edu-cost-bottom">
-            <div className="wp-edu-amount"><NumberInput label="" prefix="Rp" value={item.amount} onChange={(v) => updateCostItem(item.id, { amount: v })} step={100000} /></div>
-            <select className="wp-edu-input wp-edu-freq" aria-label={isId ? "Frekuensi bayar" : "Payment frequency"} value={item.frequency} onChange={(e) => updateCostItem(item.id, { frequency: e.target.value })}>
-              {frequencyOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-          </div>
+          <input className="wp-edu-input wp-edu-name" aria-label={isId ? "Nama biaya" : "Cost name"} value={costNameLabel(item.name)} onChange={(e) => updateCostItem(item.id, { name: e.target.value })} placeholder={isId ? "Nama biaya" : "Cost name"} />
+          <div className="wp-edu-amount"><NumberInput label="" prefix="Rp" value={item.amount} onChange={(v) => updateCostItem(item.id, { amount: v })} step={100000} /></div>
+          <select className="wp-edu-input wp-edu-freq" aria-label={isId ? "Frekuensi bayar" : "Payment frequency"} value={item.frequency} onChange={(e) => updateCostItem(item.id, { frequency: e.target.value })}>
+            {frequencyOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+          <div className="wp-edu-delcell">{costItems.length > 1 && <button type="button" className="wp-edu-del" onClick={() => removeCostItem(item.id)} aria-label={(isId ? "Hapus " : "Remove ") + costNameLabel(item.name)} title={isId ? "Hapus" : "Remove"}><Trash2 size={15} /></button>}</div>
           <div className="wp-edu-cost-hint">{item.frequency === "once" ? (isId ? "Dibayar satu kali pada awal jenjang." : "Paid once at the start of the stage.") : (isId ? `${paymentCount(item.frequency)}x per tahun selama ${safeDuration} tahun · ${rupiah((Number(item.amount) || 0) * paymentCount(item.frequency))}/tahun (harga hari ini)` : `${paymentCount(item.frequency)}x per year for ${safeDuration} years · ${rupiah((Number(item.amount) || 0) * paymentCount(item.frequency))}/year (today's price)`)}</div>
         </div>)}
+        </div>
         <button type="button" className="wp-edu-add" onClick={addCostItem}><Plus size={14} />{isId ? "Tambah komponen biaya" : "Add cost item"}</button>
       </div>
       </FormStep>
@@ -2367,11 +2366,17 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 .wp-calc-hero-list{display:flex;flex-direction:column}.wp-calc-hero-li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.12);font-size:13px}.wp-calc-hero-li span{color:rgba(255,255,255,.78);min-width:0}.wp-calc-hero-li b{font-weight:700;color:#fff;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.wp-calc-hero-li.strong b{font-size:16px;font-weight:800}
 .wp-kpr-detail-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}.wp-calculator .wp-kpr-card{padding:16px;min-width:0;margin:0}@media(min-width:1024px){.wp-kpr-detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wp-kpr-table-wrap{max-height:700px}}@media(max-width:640px){.wp-kpr-table td,.wp-kpr-table th{padding:7px 7px;font-size:11px}}
 .wp-kpr-table-wrap{max-height:560px;overflow:auto;border:1px solid var(--calc-border);border-radius:12px}.wp-kpr-table{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}.wp-kpr-table th{position:sticky;top:0;background:var(--calc-surface);color:var(--calc-muted);font-weight:700;text-align:right;padding:8px 10px;white-space:nowrap}.wp-kpr-table td{padding:7px 10px;text-align:right;white-space:nowrap;color:var(--calc-text);border-top:1px solid var(--calc-border)}.wp-kpr-table th:first-child,.wp-kpr-table td:first-child{text-align:center;font-weight:700}.wp-kpr-table td:nth-child(2){font-weight:700}.wp-kpr-table-short{max-height:none!important}.wp-kpr-table-short .wp-kpr-table td,.wp-kpr-table-short .wp-kpr-table th{padding-left:8px;padding-right:8px}.wp-kpr-table td.wp-kpr-win{color:var(--calc-emerald);font-weight:700}.wp-kpr-table tr.wp-kpr-sep td{text-align:left;font-weight:700;font-size:11px;color:var(--calc-emerald);background:var(--calc-surface)}
-.wp-edu-costs{display:grid;gap:8px}.wp-edu-cost{background:var(--calc-surface);border:1px solid var(--calc-border);border-radius:16px;padding:10px;display:grid;gap:8px;min-width:0}
-.wp-edu-cost-top{display:flex;align-items:center;gap:6px;min-width:0}.wp-edu-cost-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(118px,170px);gap:8px;align-items:center}
+.wp-edu-costs{display:grid;gap:8px;container-type:inline-size}
+.wp-edu-list{background:var(--calc-surface);border:1px solid var(--calc-border);border-radius:16px;overflow:hidden}
+.wp-edu-list-head{display:none}
+.wp-edu-cost{display:grid;grid-template-columns:minmax(0,1fr) 104px 32px;grid-template-areas:"name name del" "amount freq freq" "hint hint hint";gap:6px 8px;align-items:center;padding:10px 12px;min-width:0}
+.wp-edu-cost+.wp-edu-cost{border-top:1px solid var(--calc-border)}
+.wp-edu-name{grid-area:name}.wp-edu-amount{grid-area:amount;min-width:0}.wp-edu-freq{grid-area:freq}.wp-edu-delcell{grid-area:del;display:flex;justify-content:center}.wp-edu-cost-hint{grid-area:hint}
+@container (min-width:520px){.wp-edu-list-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(112px,.75fr) 32px;gap:8px;padding:9px 12px 0;font-size:11px;font-weight:600;color:var(--calc-muted)}.wp-edu-cost{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(112px,.75fr) 32px;grid-template-areas:"name amount freq del" "hint hint hint hint";padding:8px 12px}.wp-edu-list-head+.wp-edu-cost{padding-top:6px}}
+@container (max-width:260px){.wp-edu-cost{grid-template-columns:minmax(0,1fr) 32px;grid-template-areas:"name del" "amount amount" "freq freq" "hint hint"}}
 .wp-calculator .wp-edu-cost .wp-edu-input{height:40px;min-height:40px;width:100%;min-width:0;box-sizing:border-box;border-radius:12px;padding:0 12px;font-size:13px;font-weight:600;font-family:Inter,system-ui,sans-serif;background:var(--calc-card)!important;color:var(--calc-text)!important;-webkit-text-fill-color:var(--calc-text);border:1px solid var(--calc-border)!important;outline:none}
-.wp-calculator .wp-edu-cost .wp-edu-input:focus{border-color:var(--calc-emerald)!important}.wp-calculator .wp-edu-cost .wp-edu-name{flex:1 1 auto}.wp-calculator .wp-edu-cost select.wp-edu-input{font-weight:500;cursor:pointer}
-.wp-edu-amount .wp-calc-field>label{display:none}.wp-calculator .wp-edu-cost .wp-calc-affix{height:40px;background:var(--calc-surface)}.wp-calculator .wp-edu-cost .wp-calc-field input[inputmode="numeric"]{height:40px;min-height:40px;font-size:14px;font-weight:800;background:var(--calc-card)!important;color:var(--calc-text)!important;-webkit-text-fill-color:var(--calc-text);border-color:var(--calc-border)!important}
+.wp-calculator .wp-edu-cost .wp-edu-input:focus{border-color:var(--calc-emerald)!important}.wp-calculator .wp-edu-cost select.wp-edu-input{font-weight:500;cursor:pointer}
+.wp-edu-amount .wp-calc-field>label{display:none}.wp-calculator .wp-edu-cost .wp-calc-affix{height:40px;box-sizing:border-box;padding:0 4px 0 12px;background:var(--calc-card)!important;border-color:var(--calc-border)!important;color:var(--calc-muted)}.wp-calculator .wp-edu-cost .wp-calc-field input[inputmode="numeric"]{height:40px;min-height:40px;font-size:14px;font-weight:800;padding-left:4px;background:var(--calc-card)!important;color:var(--calc-text)!important;-webkit-text-fill-color:var(--calc-text);border-color:var(--calc-border)!important;border-left:0!important}
 .wp-edu-cost-hint{font-size:11px;line-height:1.4;color:var(--calc-muted);padding:0 2px}
 .wp-edu-del{flex:none;width:32px;height:32px;display:inline-grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--calc-muted);cursor:pointer}.wp-edu-del:hover{background:var(--calc-card);color:var(--calc-danger)}
 .wp-edu-add{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;height:40px;border:1px dashed var(--calc-border);border-radius:14px;background:transparent;color:var(--calc-positive);font-size:12.5px;font-weight:700;cursor:pointer}.wp-edu-add:hover{border-color:var(--calc-emerald)}
@@ -2398,7 +2403,7 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 .wp-edu-note{margin-top:12px;padding:12px 14px;background:var(--calc-surface);border-radius:14px;font-size:11.5px;line-height:1.55;color:var(--calc-muted)}
 .wp-calculator a.wp-edu-cta{display:block;margin-top:12px;text-align:center;padding:14px 16px;border-radius:14px;background:var(--calc-primary);color:var(--calc-primary-ink)!important;font-weight:700;text-decoration:none}
 @media(max-width:760px){.wp-edu-stage>summary{grid-template-columns:minmax(0,1fr) 18px;gap:10px;padding:14px}.wp-edu-stage-nums{grid-column:1/-1;grid-row:2;grid-template-columns:1fr;gap:6px;padding-top:10px;border-top:1px solid var(--calc-border)}.wp-edu-stage-nums>div{display:flex;justify-content:space-between;align-items:center;gap:10px}.wp-edu-stage-nums span{margin:0}.wp-edu-stage-body{padding:12px 14px 14px}.wp-edu-recap{padding:16px}.wp-edu-recap-side{text-align:left}}
-@media(max-width:640px){.wp-calculator .wp-edu-table td,.wp-calculator .wp-edu-table th{padding:7px 8px;font-size:11px}.wp-edu-table td:first-child{min-width:108px}}@media(max-width:480px){.wp-edu-cost-bottom{grid-template-columns:1fr}}
+@media(max-width:640px){.wp-calculator .wp-edu-table td,.wp-calculator .wp-edu-table th{padding:7px 8px;font-size:11px}.wp-edu-table td:first-child{min-width:108px}}
 .wp-calc-disclaimer{margin:0;font-size:11.5px;line-height:1.5;color:var(--calc-muted)}
 .wp-calc-mobile-bar{display:none}
 .wp-calc-label-row{display:inline-flex;align-items:center;gap:6px;min-width:0}.wp-calc-label-row .wp-calc-label{margin-bottom:0}div.wp-calc-label-row{display:flex;margin-bottom:7px}
