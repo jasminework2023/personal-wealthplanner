@@ -1,5 +1,5 @@
-import { BrowserRouter, Routes, Route, useNavigate, useParams } from "react-router-dom";
-import { AppShell } from "./components/AppShell";
+import { BrowserRouter, Routes, Route, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { AppShell, type ShellContext } from "./components/AppShell";
 import { Home } from "./pages/Home";
 import { DashboardFinance } from "./pages/DashboardFinance";
 import { TransactionReport } from "./pages/TransactionReport";
@@ -9,7 +9,7 @@ import { Settings } from "./pages/Settings";
 import { DashboardWelcome } from "./pages/DashboardWelcome";
 import { FinancialProtection } from "./pages/FinancialProtection";
 import { FinancialCalculator, CalculatorDetail } from "./pages/FinancialCalculator";
-import { saveFinancialPlan } from "./lib/financialPlans";
+import { saveFinancialPlan, setPendingPlan } from "./lib/financialPlans";
 import { Goals } from "./pages/Goals";
 import { WalletsPage } from "./pages/WalletsPage";
 import { AIAssistant } from "./pages/AIAssistant";
@@ -23,16 +23,20 @@ import { Login } from "./pages/Login";
 function CalculatorRoute() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { isGuest, askLogin } = useOutletContext<ShellContext>();
 
+  // Returns false when nothing was saved because the visitor is not signed in.
   const saveResult = (result: any) => {
-    if (result?.plan) {
-      saveFinancialPlan({
-        calculatorId: result.id,
-        type: result.plan.type,
-        name: result.title,
-        ...result.plan,
-      });
+    const plan = result?.plan
+      ? { calculatorId: result.id, type: result.plan.type, name: result.title, ...result.plan }
+      : null;
+    if (isGuest) {
+      setPendingPlan(plan);
+      askLogin({ reason: "save", next: "/calculator", keepsResult: Boolean(plan) });
+      return false;
     }
+    if (plan) saveFinancialPlan(plan);
+    return true;
   };
 
   if (id) {

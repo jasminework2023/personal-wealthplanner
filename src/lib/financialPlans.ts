@@ -70,6 +70,31 @@ export function saveFinancialPlan(plan: Omit<FinancialPlan, "id" | "createdAt"> 
   return next;
 }
 
+const PENDING_KEY = "wealthplanner_pending_plan_v1";
+
+type NewFinancialPlan = Parameters<typeof saveFinancialPlan>[0];
+
+/**
+ * A calculator result a visitor wanted to save before signing in. Kept only for
+ * this browser tab, and turned into a real plan by savePendingPlan() after login.
+ */
+export function setPendingPlan(plan: NewFinancialPlan | null) {
+  try {
+    if (plan) sessionStorage.setItem(PENDING_KEY, JSON.stringify(plan));
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch { /* storage unavailable: nothing to keep */ }
+}
+
+export function savePendingPlan() {
+  try {
+    const raw = sessionStorage.getItem(PENDING_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(PENDING_KEY);
+    const plan = JSON.parse(raw);
+    if (plan?.calculatorId && plan?.type) saveFinancialPlan(plan);
+  } catch { /* ignore an unreadable pending plan; login must still continue */ }
+}
+
 export function removeFinancialPlan(id: string) {
   localStorage.setItem(KEY, JSON.stringify(loadFinancialPlans().filter((p) => p.id !== id)));
 }
