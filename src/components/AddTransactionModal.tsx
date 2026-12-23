@@ -834,7 +834,7 @@ export function AddTransactionModal({
   setAiError("");
   try{
     const dataUrl=await compressReceiptImage(receiptFile);
-    const r=await fetch(`${API_BASE}/receipt-ai`,{
+    const r=await fetch(apiUrl("/receipt-ai"),{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({image:dataUrl,token:getStoredToken()}),
