@@ -3,7 +3,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Plus, Activity, TrendingUp, Shield, Home, GraduationCap, Clock, CreditCard, CircleArrowUp, Scale, ChevronRight, Info, Trash2 } from "lucide-react";
-import { useFinanceData } from "../lib/useFinanceData";
+import { getStoredToken, useFinanceData } from "../lib/useFinanceData";
 import { loadFinancialPlans } from "../lib/financialPlans";
 import { getAppLanguage } from "../lib/format";
 import { tieredSchedule, normalizeTiers, MAX_KPR_TIERS } from "../lib/kprTiered";
@@ -203,7 +203,9 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
   const income = Math.max(0, finite(simIncome ?? accountIncome));
   const expenses = Math.max(0, finite(simExpenses ?? accountExpenses));
   const cash = Math.max(0, finite(simCash ?? accountCash));
-  const isSimulation = income !== accountIncome || expenses !== accountExpenses || cash !== accountCash;
+  // Tanpa login tidak ada data akun: angka diisi manual, jadi bukan "simulasi".
+  const isGuest = !getStoredToken();
+  const isSimulation = !isGuest && (income !== accountIncome || expenses !== accountExpenses || cash !== accountCash);
   const resetSimulation = () => { setSimIncome(null); setSimExpenses(null); setSimCash(null); };
   // Tanpa pemasukan/pengeluaran, skor tidak bermakna: tampilkan keadaan kosong.
   const hasBaseline = income > 0 || expenses > 0;
@@ -265,8 +267,8 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
   })();
 
   return <CalcLayout nextSteps={checkupNext} inputs={<div style={{ display: "grid", gap: 16 }}>
-    <FormStep n={1} title={isId ? "Data dari akunmu" : "Your account data"} aside={<span style={{ fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 999, background: isSimulation ? "rgb(var(--c-cream))" : "rgb(var(--c-forest-50))", color: isSimulation ? "rgb(var(--c-charcoal))" : "rgb(var(--c-accent-text))", border: "1px solid rgb(var(--c-border))" }}>{isSimulation ? (isId ? "Mode simulasi" : "Simulation") : (isRealData ? (isId ? "Dari akun · " : "From account · ") + month : (isId ? "Akun belum tersambung" : "Account not connected"))}</span>}>
-      <div style={{ fontSize: 11.5, color: "rgb(var(--c-muted))", lineHeight: 1.55 }}>{isId ? "Terisi otomatis dari Dashboard. Ubah angkanya untuk simulasi \u201cbagaimana kalau\u201d; data asli di akunmu tidak ikut berubah." : "Filled in from your Dashboard. Change the numbers for a \u201cwhat if\u201d simulation; your account data stays unchanged."}</div>
+    <FormStep n={1} title={isGuest ? (isId ? "Pemasukan, pengeluaran, dan kas" : "Income, expenses, and cash") : (isId ? "Data dari akunmu" : "Your account data")} aside={isGuest ? null : <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 999, background: isSimulation ? "rgb(var(--c-cream))" : "rgb(var(--c-forest-50))", color: isSimulation ? "rgb(var(--c-charcoal))" : "rgb(var(--c-accent-text))", border: "1px solid rgb(var(--c-border))" }}>{isSimulation ? (isId ? "Mode simulasi" : "Simulation") : (isRealData ? (isId ? "Dari akun · " : "From account · ") + month : (isId ? "Akun belum tersambung" : "Account not connected"))}</span>}>
+      <div style={{ fontSize: 11.5, color: "rgb(var(--c-muted))", lineHeight: 1.55 }}>{isGuest ? (isId ? "Isi angka rata-rata per bulan. Perkiraan juga boleh." : "Enter your monthly averages. Estimates are fine.") : isId ? "Terisi otomatis dari Dashboard. Ubah angkanya untuk simulasi \u201cbagaimana kalau\u201d; data asli di akunmu tidak ikut berubah." : "Filled in from your Dashboard. Change the numbers for a \u201cwhat if\u201d simulation; your account data stays unchanged."}</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
         <div>
           <NumberInput label={isId ? "Pemasukan per bulan" : "Monthly income"} prefix="Rp" value={income} onChange={(v) => setSimIncome(v)} />
@@ -313,8 +315,8 @@ function CheckupCalc({ onSaveResult, onNavigate }) {
     {!hasBaseline ? <div style={{ background: "rgb(var(--c-forest-50))", border: "1px solid rgb(var(--c-forest-100))", borderRadius: 24, padding: 20, textAlign: "center" }}>
       <div style={{ fontSize: 11, letterSpacing: ".08em", fontWeight: 700, color: "rgb(var(--c-muted))" }}>{isId ? "SKOR KEUANGANMU" : "YOUR FINANCIAL SCORE"}</div>
       <div style={{ marginTop: 8, fontSize: 18, fontWeight: 800, color: "rgb(var(--c-charcoal))" }}>{isId ? "Belum ada data" : "No data yet"}</div>
-      <p style={{ margin: "8px auto 14px", maxWidth: 420, fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-muted))" }}>{isId ? "Skor dihitung dari pemasukan, pengeluaran, dan saldo kas bulan ini. Catat transaksi pertamamu, lalu tambahkan cicilan di sebelah kiri jika ada." : "The score uses this month's income, expenses, and cash balance. Record your first transaction, then add any loans on the left."}</p>
-      <Link to="/transaction" style={{ display: "inline-block", padding: "10px 16px", borderRadius: 12, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>{isId ? "Catat transaksi" : "Record a transaction"} →</Link>
+      <p style={{ margin: "8px auto 14px", maxWidth: 420, fontSize: 12, lineHeight: 1.6, color: "rgb(var(--c-muted))" }}>{isGuest ? (isId ? "Isi pemasukan, pengeluaran, dan kas di bagian Input untuk melihat skormu. Tambahkan cicilan jika ada." : "Fill in your income, expenses, and cash in the Input section to see your score. Add any loans you have.") : isId ? "Skor dihitung dari pemasukan, pengeluaran, dan saldo kas bulan ini. Catat transaksi pertamamu, lalu tambahkan cicilan di sebelah kiri jika ada." : "The score uses this month's income, expenses, and cash balance. Record your first transaction, then add any loans on the left."}</p>
+      {!isGuest && <Link to="/transaction" style={{ display: "inline-block", padding: "10px 16px", borderRadius: 12, background: "rgb(var(--c-forest-800))", color: "#fff", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>{isId ? "Catat transaksi" : "Record a transaction"} →</Link>}
     </div> : <>
     <div style={{ background: "rgb(var(--c-forest-50))", border: "1px solid rgb(var(--c-forest-100))", borderRadius: 24, padding: 20, overflow: "hidden" }}>
       <div className="row-between" style={{ alignItems: "flex-start", gap: 10 }}><div><div style={{ fontSize: 11, letterSpacing: ".08em", fontWeight: 700, color: "rgb(var(--c-muted))" }}>{isId ? "SKOR KEUANGANMU" : "YOUR FINANCIAL SCORE"}</div><div style={{ marginTop: 6, fontSize: 15, fontWeight: 700, color: "rgb(var(--c-charcoal))" }}>{gradeName}</div></div><div style={{ display: "flex", alignItems: "center", gap: 8 }}><div style={{ fontSize: 48, lineHeight: 1, fontWeight: 800, color: "rgb(var(--c-accent-text))" }}>{grade}</div><button type="button" aria-expanded={showGradeInfo} aria-label={isId ? "Penjelasan nilai" : "Grade explanation"} onClick={() => setShowGradeInfo((v) => !v)} style={{ width: 25, height: 25, borderRadius: "50%", border: "1px solid rgb(var(--c-border))", background: "rgb(var(--c-surface))", color: "rgb(var(--c-charcoal))", cursor: "pointer" }}>!</button></div></div>
@@ -482,7 +484,7 @@ function RumahCalc({ onSaveResult, onNavigate }) {
   React.useEffect(()=>{
     const params = new URLSearchParams(window.location.search);
     const planId = params.get("planId");
-    if (!planId) return;
+    if (!planId || !getStoredToken()) return;
     const saved = loadFinancialPlans().find((p:any) => p.id === planId);
     if (!saved) return;
     if (saved.kprMode) setKprMode(saved.kprMode);
@@ -2280,14 +2282,16 @@ function CalcLayout({ inputs, results, primaryResults = [], onSave, onNavigate, 
 
   const save = () => {
     if (!saved) {
-      onSave();
+      // false = belum login; ajakan Masuk sudah ditampilkan.
+      if (onSave() === false) return false;
       setSaved(true);
       setTimeout(() => setSaved(false), 1800);
     }
+    return true;
   };
 
   const goProtection = () => {
-    save();
+    if (!save()) return;
     onNavigate({ name: "protection", calculatorId: calcId });
   };
 
@@ -2455,7 +2459,9 @@ export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }
   const isId = language === "id";
   const allItems = HUB_SECTIONS.flatMap((section) => section.items);
   const items = HUB_ORDER.map((key) => allItems.find((item) => item.id === key)).filter(Boolean);
-  const plans = loadFinancialPlans().slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  // Rencana tersimpan milik akun; jangan tampilkan ke pengunjung tanpa login.
+  const isGuest = !getStoredToken();
+  const plans = (isGuest ? [] : loadFinancialPlans()).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const fmt = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
 
   return (
@@ -2508,7 +2514,7 @@ export function FinancialCalculator({ onOpen }: { onOpen: (id: string) => void }
               {target > 0 && <p className="mt-1 text-[13px] wpm-mut">{isId ? "Butuh" : "Needs"} {fmt(target)}{plan.monthlyAmount ? ` · ${isId ? "setor" : "save"} ${fmt(plan.monthlyAmount)}/${isId ? "bln" : "mo"}` : ""}</p>}
             </Link>;
           })}
-        </div> : <p className="wpm-card-dash p-5 text-[13.5px]">{isId ? "Belum ada rencana tersimpan. Pilih kalkulator di atas, lalu simpan hasilnya." : "No saved plans yet. Pick a calculator above and save the result."}</p>}
+        </div> : <p className="wpm-card-dash p-5 text-[13.5px]">{isGuest ? <>{isId ? "Semua kalkulator gratis tanpa login. " : "Every calculator is free without signing in. "}<Link to="/login?next=/calculator" className="wpm-link">{isId ? "Masuk" : "Sign in"}</Link>{isId ? " untuk menyimpan hasilnya jadi rencana." : " to save results as plans."}</> : isId ? "Belum ada rencana tersimpan. Pilih kalkulator di atas, lalu simpan hasilnya." : "No saved plans yet. Pick a calculator above and save the result."}</p>}
       </section>
     </div>
   );
