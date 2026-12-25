@@ -42,7 +42,7 @@ export const mainTourSteps: TourStep[] = [
     selectorDesktop: '[data-tour="desktop-sidebar"]',
     selectorMobile: '[data-tour="mobile-bottom-nav"]',
     title: "4. Navigasi",
-    description: "Di desktop, gunakan sidebar di sebelah kiri. Di ponsel, gunakan tab di bawah (Beranda, Wallet, Kalkulator, Target, dan tombol + untuk mencatat) atau buka menu lengkap dari tombol ☰. Kamu tetap bisa menggulir halaman saat tur berjalan.",
+    description: "Di desktop, menu utama ada di bagian atas dan menu lainnya ada di ikon sebelah kiri. Di ponsel, gunakan tab di bawah (Beranda, Wallet, Kalkulator, Target, dan tombol + untuk mencatat) atau buka menu lengkap dari tombol ☰. Kamu tetap bisa menggulir halaman saat tur berjalan.",
     advanceOnTargetClick: false,
   },
 ];

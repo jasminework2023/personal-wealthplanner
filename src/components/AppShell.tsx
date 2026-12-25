@@ -3,12 +3,11 @@ import { getAppLanguage } from "../lib/format";
 import { AddTransactionModal } from "./AddTransactionModal";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getStoredToken } from "../lib/useFinanceData";
-import { DesktopSidebar, MobileSidebar } from "./Sidebar";
+import { DesktopRail, DesktopTopNav, MobileSidebar } from "./Sidebar";
 import { GuidedTour } from "./GuidedTour";
 import { Topbar } from "./Topbar";
 import { DateHeader } from "./DateHeader";
-import { ThemeToggle } from "./ThemeToggle";
-import { Home, Wallet, Calculator, Flag, Plus, Sparkles, X, HelpCircle, CircleCheck } from "lucide-react";
+import { Home, Wallet, Calculator, Flag, Plus, Sparkles, X } from "lucide-react";
 
 const titles: Record<string, string> = { "/wallets": "Wallet",
   "/assets": "Assets",
@@ -58,18 +57,15 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-screen flex bg-cream wpm-shell">
-      <DesktopSidebar />
+    <div className={`min-h-screen bg-cream wpm-shell ${location.pathname === "/" ? "is-home" : ""}`}>
+      <DesktopTopNav />
       <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} />
-      <div className="flex-1 min-w-0">
+      <div className="hd-body">
+        <DesktopRail />
+        <div className="flex-1 min-w-0">
         {location.pathname !== "/" && <Topbar title={title} onMenuClick={() => setMobileOpen(true)} />}
-        <main className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-6 pt-2 pb-32 lg:py-5">
-          <div className="hidden lg:flex items-center justify-end gap-3 mb-2">
-            {location.pathname !== "/" && <DateHeader />}
-            <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wealthplanner:start-tour", { detail: { type: "main", route: "/" } }))} aria-label="Mulai panduan interaktif" className="flex h-9 w-9 items-center justify-center rounded-full border border-forest-100 bg-surface text-forest-800 shadow-sm"><HelpCircle size={17}/></button>
-            <ThemeToggle variant="compact" />
-            <button type="button" onClick={() => navigate("/guidance")} aria-label="Buka panduan dan token aktivasi" className="flex h-9 w-9 items-center justify-center rounded-full border border-forest-100 bg-surface text-forest-800 shadow-sm"><CircleCheck size={17}/></button>
-          </div>
+        <main className="hd-main max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-6 pt-2 pb-32 lg:py-5">
+          {location.pathname !== "/" && <div className="mb-2 hidden justify-end lg:flex"><DateHeader /></div>}
           <Outlet />
         </main>
         <GuidedTour />
@@ -90,6 +86,7 @@ export function AppShell() {
           </div>
         </div>}
         <AddTransactionModal open={transactionModalOpen} onClose={() => setTransactionModalOpen(false)} onAdd={() => {}} initialMode={transactionMode}/>
+        </div>
       </div>
     </div>
   );

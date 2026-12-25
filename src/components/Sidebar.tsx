@@ -16,12 +16,14 @@ import {
   Flag,
   UserRound,
   MessagesSquare,
+  HelpCircle,
 } from "lucide-react";
+import { ThemeToggle } from "./ThemeToggle";
 import logoMark from "../assets/logo-mark-white.png";
 
 type Link = { to: string; id: string; en: string; icon: any; tour?: string };
 
-// Menu utama: 7 item, urutan sama dengan mockup.
+// Menu utama: 7 item. Desktop: tombol pil di bar atas. Mobile: laci menu.
 const mainLinks: Link[] = [
   { to: "/", id: "Beranda", en: "Home", icon: Home },
   { to: "/wallets", id: "Wallet", en: "Wallet", icon: Wallet, tour: "menu-wallet" },
@@ -32,7 +34,7 @@ const mainLinks: Link[] = [
   { to: "/finance", id: "Aset & Laporan", en: "Assets & Report", icon: BarChart3, tour: "menu-report" },
 ];
 
-// Menu sekunder: fitur yang sudah ada tetap bisa dibuka.
+// Menu sekunder: fitur yang sudah ada tetap bisa dibuka. Desktop: ikon bulat di kiri.
 const moreLinks: Link[] = [
   { to: "/calendar", id: "Kalender", en: "Calendar", icon: CalendarDays },
   { to: "/protection", id: "Proteksi", en: "Protection", icon: Shield, tour: "menu-protection" },
@@ -68,14 +70,18 @@ function Brand() {
   );
 }
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function useIsIndonesian() {
   const [language, setLanguage] = useState(getAppLanguage());
   useEffect(() => {
     const update = () => setLanguage(getAppLanguage());
     window.addEventListener("wealthplanner:language-changed", update);
     return () => window.removeEventListener("wealthplanner:language-changed", update);
   }, []);
-  const id = language === "id";
+  return language === "id";
+}
+
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  const id = useIsIndonesian();
   return (
     <div className="flex h-full flex-col px-4 py-6">
       <Brand />
@@ -97,10 +103,46 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function DesktopSidebar() {
+/** Bar atas desktop: logo, 7 menu utama, panduan interaktif, dan ganti tema. */
+export function DesktopTopNav() {
+  const id = useIsIndonesian();
+  const tourLabel = id ? "Mulai panduan interaktif" : "Start interactive guide";
   return (
-    <aside data-tour="desktop-sidebar" className="wpm-side hidden lg:flex lg:flex-col w-[240px] shrink-0 h-screen sticky top-0">
-      <SidebarContent />
+    <header className="hd-top">
+      <div className="hd-top-in">
+        <NavLink to="/" className="hd-logo" aria-label={id ? "wealthplanner, ke Beranda" : "wealthplanner, go to Home"}>
+          <i aria-hidden><img src={logoMark} alt="" /></i>
+          <span>wealthplanner</span>
+        </NavLink>
+        <nav data-tour="desktop-sidebar" className="hd-pills" aria-label={id ? "Menu utama" : "Main menu"}>
+          {mainLinks.map((l) => (
+            <NavLink key={l.to} data-tour={l.tour} to={l.to} end={l.to === "/"} className={({ isActive }) => `hd-pill ${isActive ? "is-active" : ""}`}>{id ? l.id : l.en}</NavLink>
+          ))}
+        </nav>
+        <div className="hd-tools">
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wealthplanner:start-tour", { detail: { type: "main", route: "/" } }))} aria-label={tourLabel} data-tip={tourLabel} className="hd-ib hd-tip-below"><HelpCircle size={18} strokeWidth={1.8} /></button>
+          <ThemeToggle variant="compact" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Ikon bulat di kiri (desktop): menu sekunder dan profil. */
+export function DesktopRail() {
+  const id = useIsIndonesian();
+  const item = (to: string, label: string, Icon: any, tour?: string) => (
+    <NavLink key={to} data-tour={tour} to={to} aria-label={label} data-tip={label} className={({ isActive }) => `hd-ib ${isActive ? "is-active" : ""}`}>
+      <Icon size={18} strokeWidth={1.8} />
+    </NavLink>
+  );
+  return (
+    <aside className="hd-rail">
+      <nav aria-label={id ? "Menu lainnya" : "More"}>
+        {moreLinks.map((l) => item(l.to, id ? l.id : l.en, l.icon, l.tour))}
+        <hr />
+        {item("/settings", id ? "Profil & Pengaturan" : "Profile & Settings", UserRound, "sidebar-profile")}
+      </nav>
     </aside>
   );
 }
