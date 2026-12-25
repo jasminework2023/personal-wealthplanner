@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Eye, EyeOff,
-  Landmark, LineChart, Plus, Wallet as WalletIcon,
+  ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Banknote, Car, Clapperboard, Eye, EyeOff,
+  GraduationCap, HeartPulse, House, Landmark, LineChart, Plus, ReceiptText, ShoppingBasket, Utensils,
+  Wallet as WalletIcon, type LucideIcon,
 } from "lucide-react";
 import type { Transaction } from "../data/types";
 import type { Wallet } from "../lib/useWallets";
@@ -50,50 +51,74 @@ function Ticks({ percent, count, tall = false, over = false }: { percent: number
   return <span className={`hd-ticks ${tall ? "is-tall" : ""} ${over ? "is-over" : ""}`} aria-hidden>{Array.from({ length: count }, (_, i) => <i key={i} className={i < filled ? "is-on" : ""} />)}</span>;
 }
 
-const CHART = { width: 820, height: 226, top: 66 };
-const MAX_BARS = 160;
+const CHART = { width: 820, height: 236, top: 74 };
+const MAX_POINTS = 160;
+const TARGET_BARS = 124;
 
-/** Satu batang per titik riwayat kekayaan bersih. Titik yang sangat rapat ditampilkan berselang. */
+/**
+ * Grafik kekayaan bersih berupa garis-garis tipis dan rapat.
+ * Jika titik riwayat sedikit, garis di antara dua tanggal mengikuti garis lurus
+ * di antara keduanya (sama seperti grafik garis). Angka yang tampil selalu angka
+ * asli dari riwayat.
+ */
 function NetWorthBars({ data, range, money, id }: { data: NetWorthChartPoint[]; range: string; money: (value: number) => string; id: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
   const plot = useRef<HTMLDivElement>(null);
   useEffect(() => setHover(null), [range, data.length]);
 
-  const step = Math.ceil(data.length / MAX_BARS);
+  const step = Math.ceil(data.length / MAX_POINTS);
   const points = step > 1 ? data.filter((_, i) => i === 0 || (data.length - 1 - i) % step === 0) : data;
+  const last = points.length - 1;
   const values = points.map((p) => p.netWorth);
   const high = Math.max(...values);
   const low = Math.min(...values);
   // Skala mengikuti rentang data (sama seperti grafik sebelumnya), bukan mulai dari nol.
   const span = high - low || Math.abs(high) || 1;
-  const base = low - span * 0.32;
-  const slot = CHART.width / points.length;
-  const bar = Math.min(8, Math.max(1.8, slot * 0.42));
-  const x = (i: number) => slot * (i + 0.5);
+  const base = low - span * 0.45;
+  const x = (i: number) => 3 + ((CHART.width - 6) * i) / last;
   const y = (value: number) => CHART.top + (CHART.height - CHART.top) * (1 - (value - base) / (high - base || 1));
 
+  // Tiga zona warna: terbaru (hijau), periode sebelumnya (abu tua), sisanya (abu muda).
   const weekly = range === "1D" || range === "1M";
-  const weekStart = new Date();
-  weekStart.setHours(0, 0, 0, 0);
-  weekStart.setDate(weekStart.getDate() - 6);
-  const now = new Date();
-  const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const isRecent = (p: NetWorthChartPoint) => (weekly ? new Date(p.date + "T00:00:00") >= weekStart : p.date.startsWith(monthPrefix));
-  const anyRecent = points.some(isRecent);
+  const boundary = (periodsBack: number) => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    if (weekly) d.setDate(d.getDate() - 7 * periodsBack + 1);
+    else d.setMonth(d.getMonth() - periodsBack + 1, 1);
+    return d;
+  };
+  const recentStart = boundary(1), previousStart = boundary(2);
+  const zone = (p: NetWorthChartPoint) => {
+    const d = new Date(p.date + "T00:00:00");
+    return d >= recentStart ? "is-recent" : d >= previousStart ? "is-previous" : "is-older";
+  };
+  const zones: string[] = points.map(zone);
 
-  const active = Math.min(hover ?? points.length - 1, points.length - 1);
+  const perGap = Math.max(1, Math.round(TARGET_BARS / last));
+  const bars = Array.from({ length: last * perGap + 1 }, (_, k) => {
+    const i = Math.floor(k / perGap), t = (k % perGap) / perGap;
+    const value = t ? values[i] + (values[i + 1] - values[i]) * t : values[i];
+    return { x: x(i + t), y: y(value), zone: zones[t ? i + 1 : i] };
+  });
+
+  const active = Math.min(hover ?? last, last);
   const point = points[active];
   const pick = (clientX: number) => {
     const box = plot.current?.getBoundingClientRect();
     if (!box) return;
-    setHover(Math.max(0, Math.min(points.length - 1, Math.floor(((clientX - box.left) / box.width) * points.length))));
+    setHover(Math.max(0, Math.min(last, Math.round(((clientX - box.left) / box.width) * last))));
   };
-  const labels = [...new Set([0, 0.25, 0.5, 0.75, 1].map((t) => Math.round((points.length - 1) * t)))];
+  const labels = [...new Set([0, 1, 2, 3, 4, 5, 6].map((n) => Math.round((last * n) / 6)))];
   const fullDate = new Date(point.date + "T00:00:00").toLocaleDateString(id ? "id-ID" : "en-US", { day: "numeric", month: "short", year: "numeric" });
+  const keys = [
+    { zone: "is-recent", text: weekly ? (id ? "7 hari terakhir" : "Last 7 days") : (id ? "Bulan ini" : "This month") },
+    { zone: "is-previous", text: weekly ? (id ? "7 hari sebelumnya" : "Previous 7 days") : (id ? "Bulan lalu" : "Last month") },
+    { zone: "is-older", text: id ? "Lebih lama" : "Older" },
+  ].filter((k) => zones.includes(k.zone));
 
   return (
     <>
-      <div className="hd-key">{anyRecent && <><i />{weekly ? (id ? "7 hari terakhir" : "Last 7 days") : (id ? "Bulan ini" : "This month")}</>}</div>
+      <div className="hd-key">{keys.map((k) => <span key={k.zone}><i className={k.zone} />{k.text}</span>)}</div>
       <div
         ref={plot}
         className="hd-plot"
@@ -105,24 +130,22 @@ function NetWorthBars({ data, range, money, id }: { data: NetWorthChartPoint[]; 
         onKeyDown={(e) => {
           if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
           e.preventDefault();
-          setHover(Math.max(0, Math.min(points.length - 1, active + (e.key === "ArrowLeft" ? -1 : 1))));
+          setHover(Math.max(0, Math.min(last, active + (e.key === "ArrowLeft" ? -1 : 1))));
         }}
       >
         <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} width="100%" aria-hidden>
-          {points.map((p, i) => {
-            const width = i === active ? Math.max(bar, 4) : bar;
-            return <rect key={p.date + i} x={x(i) - width / 2} y={y(p.netWorth)} width={width} height={CHART.height - y(p.netWorth)} rx={width / 2} className={i === active ? "is-active" : isRecent(p) ? "is-recent" : ""} />;
-          })}
-          <circle cx={x(active)} cy={y(point.netWorth)} r={5} />
+          {bars.map((b, k) => <rect key={k} x={b.x - 1.4} y={b.y} width={2.8} height={CHART.height - b.y} rx={1.4} className={b.zone} />)}
+          <rect className="is-active" x={x(active) - 1.4} y={y(point.netWorth) - 14} width={2.8} height={CHART.height - y(point.netWorth) + 14} rx={1.4} />
         </svg>
-        <div className="hd-tip" style={{ left: `${Math.min(90, Math.max(10, (x(active) / CHART.width) * 100))}%`, top: `calc(${(y(point.netWorth) / CHART.height) * 100}% - 14px)` }}><b>{money(point.netWorth)}</b>{fullDate}</div>
+        <div className="hd-tip" style={{ left: `${Math.min(91, Math.max(9, (x(active) / CHART.width) * 100))}%`, top: `calc(${((y(point.netWorth) - 14) / CHART.height) * 100}% + 2px)` }}><b>{money(point.netWorth)}</b>{fullDate}</div>
       </div>
-      <div className="hd-axis" aria-hidden>{labels.map((i) => <span key={i}>{points[i].label}</span>)}</div>
+      <div className="hd-axis" aria-hidden>{labels.map((i) => <span key={i} className={zones[i]}>{points[i].label}</span>)}</div>
     </>
   );
 }
 
-const SLICE_COLORS = ["var(--hd-neon)", "var(--hd-ink)", "var(--hd-bar3)", "var(--hd-bar2)", "var(--hd-bar)"];
+/* Dipakai di kartu gelap, jadi warnanya sama di mode terang dan gelap. */
+const SLICE_COLORS = ["#74FB8F", "#FFFFFF", "#B9C3CF", "#868E9B", "#565D6A"];
 
 function HalfDonut({ data, compact, full }: { data: { name: string; value: number; percentage: number }[]; compact: (value: number) => string; full: (value: number) => string }) {
   const [active, setActive] = useState<number | null>(null);
@@ -132,18 +155,15 @@ function HalfDonut({ data, compact, full }: { data: { name: string; value: numbe
   const arcs = data.map((item) => {
     const start = cursor;
     cursor += item.value / total;
-    // Potongan sangat kecil digambar tanpa ujung bulat supaya tidak menutupi tetangganya.
-    const small = cursor - start < 0.07;
-    const gap = small ? 0.004 : 0.028;
-    return { d: `M${at(start + gap, 112)}A112 112 0 0 1 ${at(Math.max(start + gap + 0.004, cursor - gap), 112)}`, small };
+    const gap = data.length > 1 ? 0.006 : 0;
+    return `M${at(start + gap, 122)}A122 122 0 0 1 ${at(Math.max(start + gap + 0.004, cursor - gap), 122)}`;
   });
   const shown = active === null ? null : data[active];
   return (
     <div className="hd-half">
       <div className="hd-arc">
         <svg viewBox="0 0 270 142" width="100%" aria-hidden>
-          {arcs.map((arc, i) => <path key={data[i].name} d={arc.d} fill="none" stroke={SLICE_COLORS[i]} strokeWidth={active === i ? 23 : 17} strokeLinecap={arc.small ? "butt" : "round"} opacity={active === null || active === i ? 1 : 0.35} onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} />)}
-          {Array.from({ length: 45 }, (_, i) => <path key={i} d={`M${at(i / 44, 88)}L${at(i / 44, 80)}`} stroke="var(--hd-bar)" strokeWidth={1.6} strokeLinecap="round" />)}
+          {arcs.map((arc, i) => <path key={data[i].name} d={arc} fill="none" stroke={SLICE_COLORS[i]} strokeWidth={active === i ? 10 : 6} opacity={active === null || active === i ? 1 : 0.4} onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} />)}
         </svg>
         <div className="hd-arc-mid"><span>{shown ? shown.name : "Total"}</span><b>{compact(shown ? shown.value : total)}</b></div>
       </div>
@@ -169,19 +189,23 @@ function CashFlowColumns({ items, full, compact }: { items: { label: string; val
   const ceiling = step ? Math.ceil(max / step) * step : 1;
   const lines = step ? Array.from({ length: Math.round(ceiling / step) + 1 }, (_, i) => i * step) : [0];
   const y = (value: number) => bottom - ((bottom - top) * Math.max(0, value)) / ceiling;
-  const colors = ["var(--hd-neon)", "var(--hd-ink)", "var(--hd-bar2)"];
+  const colors = ["var(--hd-neon)", "var(--hd-ink)", "var(--hd-z1)"];
   return (
     <svg className="hd-columns" viewBox={`0 0 ${width} 238`} width="100%" role="img" aria-label={items.map((item) => `${item.label} ${full(item.value)}`).join(", ")}>
-      <defs>{colors.map((color, i) => <pattern key={i} id={`hdHatch${i}`} width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill={color} /><rect width="3" height="9" fill={i === 1 ? "var(--hd-card)" : "var(--hd-ink)"} opacity=".13" /></pattern>)}</defs>
+      <defs>{colors.map((color, i) => <linearGradient key={i} id={`hdFade${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity={i === 1 ? 0.42 : 0.85} /><stop offset="1" stopColor={color} stopOpacity="0.04" /></linearGradient>)}</defs>
       {lines.map((value) => <g key={value}><path d={`M72 ${y(value)}H${width}`} stroke="var(--hd-line)" /><text x="0" y={y(value) + 4}>{value ? compact(value) : 0}</text></g>)}
       {items.map((item, i) => {
-        const x = 98 + i * 170, height = bottom - y(item.value);
+        const x = 84 + i * 173, middle = x + 79, top = y(item.value), label = full(item.value);
+        const pill = label.length * 8.1 + 24;
         return (
           <g key={item.label} opacity={active === null || active === i ? 1 : 0.4} onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)}>
-            <rect x={x - 26} y="0" width="170" height="238" fill="transparent" />
-            <rect x={x} y={y(item.value)} width="118" height={height} rx={Math.min(14, height / 2)} fill={`url(#hdHatch${i})`} />
-            <text className="hd-col-value" x={x + 59} y={y(item.value) - 9} textAnchor="middle">{full(item.value)}</text>
-            <text x={x + 59} y={bottom + 24} textAnchor="middle">{item.label}</text>
+            <rect x={x - 7} y="0" width="173" height="238" fill="transparent" />
+            <rect x={x} y={top} width="158" height={bottom - top} fill={`url(#hdFade${i})`} />
+            <rect x={x} y={top - 2.5} width="158" height="5" fill={colors[i]} />
+            <rect x={middle - pill / 2} y={top - 14} width={pill} height="28" rx="14" fill={colors[i]} />
+            <text className={`hd-col-value is-${i}`} x={middle} y={top + 5} textAnchor="middle">{label}</text>
+            <circle cx={middle - item.label.length * 3.6 - 9} cy={bottom + 22} r="4" fill={colors[i]} />
+            <text x={middle + 3} y={bottom + 27} textAnchor="middle">{item.label}</text>
           </g>
         );
       })}
@@ -190,6 +214,14 @@ function CashFlowColumns({ items, full, compact }: { items: { label: string; val
 }
 
 const walletIcons = { bank: Landmark, cash: Banknote, investment: LineChart, other: WalletIcon };
+const walletKinds = { bank: ["Rekening bank", "Bank account"], cash: ["Uang tunai", "Cash"], investment: ["Investasi", "Investment"], other: ["Wallet lain", "Other wallet"] };
+
+/** Ikon hiasan dari nama kategori; kategori lain memakai panah biasa. */
+const categoryIcons: [RegExp, LucideIcon][] = [
+  [/makan|food|kopi|resto|groc/i, Utensils], [/transport|bensin|travel|mobil|motor/i, Car], [/belanja|shop/i, ShoppingBasket],
+  [/hiburan|entertain|film/i, Clapperboard], [/tagihan|bill|listrik|internet|pulsa/i, ReceiptText], [/rumah|sewa|kpr|home|rent|hous/i, House],
+  [/sehat|health|medis|obat/i, HeartPulse], [/didik|sekolah|educat|kursus/i, GraduationCap],
+];
 
 function Go({ onClick, label }: { onClick: () => void; label: string }) {
   return <button type="button" onClick={onClick} aria-label={label} className="hd-go"><ArrowUpRight size={18} strokeWidth={1.7} /></button>;
@@ -248,23 +280,31 @@ export function HomeDesktop(p: HomeDesktopProps) {
   const pctText = p.changePct !== null ? `${p.changePct >= 0 ? "+" : "−"}${Math.abs(p.changePct).toFixed(1).replace(".", id ? "," : ".")}%` : "";
 
   const hero = (
-    <section data-tour="home-assets-budget-desktop" className="hd-card hd-hero">
-      <div className="hd-head">
-        <h2>{id ? "Kekayaan bersih" : "Net worth"}</h2>
-        <button type="button" onClick={p.onToggleVisible} aria-label={visible ? (id ? "Sembunyikan saldo" : "Hide balance") : (id ? "Tampilkan saldo" : "Show balance")} className="hd-go">{visible ? <Eye size={18} strokeWidth={1.7} /> : <EyeOff size={18} strokeWidth={1.7} />}</button>
+    <section data-tour="home-assets-budget-desktop" className="hd-hero">
+      <div className="hd-lead">
+        <h2>{id ? "Kekayaan bersih" : "Net worth"}
+          <button type="button" onClick={p.onToggleVisible} aria-label={visible ? (id ? "Sembunyikan saldo" : "Hide balance") : (id ? "Tampilkan saldo" : "Show balance")} className="hd-eye">{visible ? <Eye size={19} strokeWidth={1.6} /> : <EyeOff size={19} strokeWidth={1.6} />}</button>
+        </h2>
+        <button type="button" onClick={() => navigate("/finance")} aria-label={id ? "Buka laporan net worth" : "Open net worth report"} className="hd-hero-value"><Money value={p.netWorth} visible={visible} loading={p.nwLoading} /></button>
+        {!p.nwLoading && p.netWorth < 0 && <p className="hd-warn">{id ? "Utang melebihi total aset" : "Liabilities exceed total assets"}</p>}
       </div>
-      <button type="button" onClick={() => navigate("/finance")} aria-label={id ? "Buka laporan net worth" : "Open net worth report"} className="hd-hero-value"><Money value={p.netWorth} visible={visible} loading={p.nwLoading} /></button>
-      {!p.nwLoading && p.netWorth < 0 && <p className="hd-warn">{id ? "Utang melebihi total aset" : "Liabilities exceed total assets"}</p>}
-      {!p.nwLoading && p.change !== null && <p className="hd-change">{pctText && visible && <span className={`hd-tag ${p.change < 0 ? "is-down" : ""}`}>{pctText}</span>}<span><b className={p.change < 0 ? "is-down" : ""}>{p.change < 0 ? "▼ " : "▲ "}{money(Math.abs(p.change))}</b> {p.rangeText}</span></p>}
-      {p.nwChart.length >= 2 && p.activeRange ? <div className="hd-chart">
-        <div className="hd-seg" role="group" aria-label={id ? "Periode grafik" : "Chart period"}>{p.ranges.map((r) => <button key={r.id} type="button" aria-pressed={p.activeRange === r.id} onClick={() => p.onRange(r.id)} className={p.activeRange === r.id ? "is-on" : ""}>{id && r.id === "All" ? "Semua" : r.label}</button>)}</div>
-        <NetWorthBars data={p.nwChart} range={p.activeRange} money={money} id={id} />
-      </div> : <p className="hd-empty">{p.nwLoading ? (id ? "Memuat riwayat…" : "Loading history…") : (id ? "Grafik pergerakan muncul setelah riwayat terkumpul. Riwayat kekayaan bersih tercatat sekali sehari setiap kamu membuka menu Aset & Laporan." : "The movement chart appears once history builds up. Net worth history is recorded once a day when you open Assets & Report.")}</p>}
-      {p.nwError && <p className="hd-warn">{p.nwError}</p>}
       <div className="hd-sum">
-        <button type="button" onClick={() => navigate("/assets")}><span>{id ? "Total aset" : "Total assets"}</span><b>{p.nwLoading ? "…" : money(p.totalAssets)}</b></button>
-        <button type="button" onClick={() => navigate("/debt")}><span>{id ? "Total utang" : "Total debt"}</span><b>{p.nwLoading ? "…" : money(p.totalLiabilities)}</b></button>
-        {p.assetTarget > 0 && <button type="button" onClick={() => navigate("/finance")}><span>{id ? "Target aset" : "Asset goal"} {compact(p.assetTarget)}</span><b>{p.targetPct.toFixed(1).replace(".", id ? "," : ".")}% {id ? "tercapai" : "reached"}</b></button>}
+        <button type="button" onClick={() => navigate("/assets")}><b>{p.nwLoading ? "…" : money(p.totalAssets)}</b><span>{id ? "Total aset" : "Total assets"}</span></button>
+        <button type="button" onClick={() => navigate("/debt")}><b>{p.nwLoading ? "…" : money(p.totalLiabilities)}</b><span>{id ? "Total utang" : "Total debt"}</span></button>
+        {p.assetTarget > 0 && <button type="button" onClick={() => navigate("/finance")}><b>{p.targetPct.toFixed(1).replace(".", id ? "," : ".")}% {id ? "tercapai" : "reached"}</b><span>{id ? "Target aset" : "Asset goal"} {compact(p.assetTarget)}</span></button>}
+      </div>
+      <div className="hd-card hd-move">
+        <div className="hd-head">
+          <div>
+            <h2>{id ? "Pergerakan kekayaan bersih" : "Net worth movement"}</h2>
+            {!p.nwLoading && p.change !== null && <p className="hd-change">{pctText && visible && <span className={`hd-tag ${p.change < 0 ? "is-down" : ""}`}>{pctText}</span>}<span><b className={p.change < 0 ? "is-down" : ""}>{p.change < 0 ? "▼ " : "▲ "}{money(Math.abs(p.change))}</b> {p.rangeText}</span></p>}
+          </div>
+          {p.nwChart.length >= 2 && p.activeRange && <div className="hd-seg" role="group" aria-label={id ? "Periode grafik" : "Chart period"}>{p.ranges.map((r) => <button key={r.id} type="button" aria-pressed={p.activeRange === r.id} onClick={() => p.onRange(r.id)} className={p.activeRange === r.id ? "is-on" : ""}>{id && r.id === "All" ? "Semua" : r.label}</button>)}</div>}
+        </div>
+        {p.nwChart.length >= 2 && p.activeRange
+          ? <div className="hd-chart"><NetWorthBars data={p.nwChart} range={p.activeRange} money={money} id={id} /></div>
+          : <p className="hd-empty">{p.nwLoading ? (id ? "Memuat riwayat…" : "Loading history…") : (id ? "Grafik pergerakan muncul setelah riwayat terkumpul. Riwayat kekayaan bersih tercatat sekali sehari setiap kamu membuka menu Aset & Laporan." : "The movement chart appears once history builds up. Net worth history is recorded once a day when you open Assets & Report.")}</p>}
+        {p.nwError && <p className="hd-warn">{p.nwError}</p>}
       </div>
     </section>
   );
@@ -274,7 +314,7 @@ export function HomeDesktop(p: HomeDesktopProps) {
       <div className="hd-head"><h2>{id ? "Saldo wallet" : "Wallet balance"}</h2><Go onClick={() => navigate("/wallets")} label={id ? "Buka Wallet" : "Open Wallet"} /></div>
       <Money value={p.walletTotal} visible={visible} loading={p.walletsLoading} />
       {p.wallets.length ? <div className="hd-rows">
-        {p.wallets.slice(0, 3).map((w) => { const Icon = walletIcons[w.type] || WalletIcon; return <div key={w.id} className="hd-row"><span className="hd-ic" style={w.resolvedColor ? { background: `color-mix(in srgb, ${w.resolvedColor} 26%, var(--hd-card))` } : undefined}><Icon size={18} strokeWidth={1.7} /></span><div className="hd-row-text"><b>{w.name}</b></div><b className="hd-amount">{money(w.balance)}</b></div>; })}
+        {p.wallets.slice(0, 3).map((w) => { const Icon = walletIcons[w.type] || WalletIcon; return <div key={w.id} className="hd-row"><span className="hd-ic" style={w.resolvedColor ? { background: `color-mix(in srgb, ${w.resolvedColor} 26%, var(--hd-card))` } : undefined}><Icon size={18} strokeWidth={1.7} /></span><div className="hd-row-text"><b>{w.name}</b><span>{(walletKinds[w.type] || walletKinds.other)[id ? 0 : 1]}</span></div><b className="hd-amount">{money(w.balance)}</b></div>; })}
         {p.wallets.length > 3 && <p className="hd-note">+{p.wallets.length - 3} {id ? "wallet lainnya" : "more wallets"}</p>}
       </div> : !p.walletsLoading && <p className="hd-note">{id ? "Belum ada wallet. Tambahkan rekening atau kas pertamamu." : "No wallets yet."}</p>}
     </section>
@@ -284,7 +324,7 @@ export function HomeDesktop(p: HomeDesktopProps) {
     <section data-tour="home-budget-desktop" className="hd-card">
       <div className="hd-head"><h2>{id ? `Sisa anggaran ${p.monthLabel}` : `Remaining budget ${p.monthLabel}`}</h2><Go onClick={() => navigate("/budgeting")} label={id ? "Buka Anggaran" : "Open Budget"} /></div>
       <Money value={p.remainingBudget} visible={visible} loading={p.loading} />
-      {p.hasExpenseBudget ? <><Ticks percent={p.expenseUsedPct} count={46} tall over={p.totalExpense > p.expenseBudget} /><p className="hd-note">{id ? "Terpakai" : "Spent"} {money(p.totalExpense)} {id ? "dari" : "of"} {money(p.expenseBudget)}, {p.daysLeft} {id ? "hari lagi" : "days left"}</p></>
+      {p.hasExpenseBudget ? <><Ticks percent={p.expenseUsedPct} count={58} tall over={p.totalExpense > p.expenseBudget} /><p className="hd-note">{id ? "Terpakai" : "Spent"} {money(p.totalExpense)} {id ? "dari" : "of"} {money(p.expenseBudget)}, {p.daysLeft} {id ? "hari lagi" : "days left"}</p></>
         : <><p className="hd-note">{p.daysLeft} {id ? "hari lagi" : "days left"}</p><button type="button" onClick={() => navigate("/budgeting")} className="hd-link">{id ? "Atur anggaran →" : "Set a budget →"}</button></>}
       <div className="hd-duo hd-push"><div>{id ? "Pemasukan" : "Income"}<b>{money(p.totalIncome)}</b></div><div>{id ? "Pengeluaran" : "Expenses"}<b>{money(p.totalExpense)}</b></div></div>
     </section>
@@ -314,14 +354,14 @@ export function HomeDesktop(p: HomeDesktopProps) {
       <div className="hd-head"><h2>{id ? "Transaksi terbaru" : "Recent transactions"}</h2><Go onClick={() => navigate("/transaction")} label={id ? "Semua transaksi" : "All transactions"} /></div>
       {p.recent.length ? <div className="hd-rows hd-rows-fill">{p.recent.slice(0, 4).map((t, i) => {
         const income = t.type === "Income";
-        const Icon = income ? ArrowDownLeft : t.type === "Expense" ? ArrowUpRight : ArrowLeftRight;
+        const Icon = income ? ArrowDownLeft : t.type === "Expense" ? categoryIcons.find(([pattern]) => pattern.test(t.category || ""))?.[1] ?? ArrowUpRight : ArrowLeftRight;
         return <div key={t.sheetRow ?? `${t.date}-${t.description}-${i}`} className="hd-row"><span className={`hd-ic ${income ? "is-neon" : ""}`}><Icon size={18} strokeWidth={1.7} /></span><div className="hd-row-text"><b>{t.description || t.category}</b><span>{[t.wallet, t.category, t.date].filter(Boolean).join(" · ")}</span></div><b className={`hd-amount ${income ? "is-up" : ""}`}>{income ? "+" : "−"}{money(t.amount)}</b></div>;
       })}</div> : <div className="hd-blank"><p>{id ? "Belum ada transaksi. Tekan Catat transaksi untuk mulai." : "No transactions yet."}</p></div>}
     </section>
   );
 
   const category = (
-    <section className="hd-card">
+    <section className="hd-card is-dark">
       <div className="hd-head"><div><h2>{id ? "Pengeluaran per kategori" : "Expenses by category"}</h2><p>{id ? "Distribusi pengeluaran yang tercatat bulan ini" : "Recorded expenses this month"}</p></div></div>
       {p.categories.length ? <HalfDonut data={p.categories} compact={compact} full={money} /> : <div className="hd-blank"><p>{id ? "Belum ada data pengeluaran untuk ditampilkan." : "No expense data yet."}</p></div>}
     </section>
