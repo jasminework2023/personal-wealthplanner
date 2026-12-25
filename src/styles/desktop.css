@@ -1,0 +1,228 @@
+/* ============================================================
+   DESKTOP (>= 1024px): bar atas, ikon kiri, dan Beranda.
+   Kelas diawali "hd-". Mobile tidak tersentuh oleh file ini.
+   Hanya tampilan: tidak ada logika atau data di sini.
+   ============================================================ */
+.hd-top, .hd-rail { display: none; }
+
+@media (min-width: 1024px) {
+  :root {
+    --hd-font: "Manrope", "Inter", system-ui, sans-serif;
+    --hd-bg: #E2E2E4; --hd-card: #F6F5F8; --hd-soft: #ECECEF; --hd-pill: #FFFFFF; --hd-line: #E1E1E5; --hd-edge: transparent;
+    --hd-ink: #181C24; --hd-ink2: #454B57; --hd-mut: #646A76; --hd-ghost: #919198;
+    --hd-neon: #74FB8F; --hd-onneon: #0C2A15; --hd-up: #0B7A3B; --hd-down: #B42840; --hd-downbg: #FBE1E4;
+    --hd-btn: #181C24; --hd-btnt: #FFFFFF; --hd-tip: #0E1015; --hd-tipt: #FFFFFF; --hd-float: rgba(255,255,255,.94);
+    --hd-bar: #CDD1D8; --hd-bar3: #7F8693; --hd-z1: #C3CED9; --hd-z2: #90929F; --hd-zone: #FFFFFF;
+    --hd-next: #181C24; --hd-nextbar: #4A505D;
+  }
+  html.dark {
+    --hd-bg: #050506; --hd-card: #111214; --hd-soft: #1C1D20; --hd-pill: #18191C; --hd-line: #26272B; --hd-edge: #212226;
+    --hd-ink: #F4F4F6; --hd-ink2: #C9CBD0; --hd-mut: #989BA3; --hd-ghost: #6A6D75;
+    --hd-up: #74FB8F; --hd-down: #FF8D9C; --hd-downbg: #3A191F;
+    --hd-btn: #F4F4F6; --hd-btnt: #111214; --hd-tip: #F4F4F6; --hd-tipt: #111214; --hd-float: rgba(44,46,52,.95);
+    --hd-bar: #3C3E44; --hd-bar3: #8B8E96; --hd-z1: #4A4F58; --hd-z2: #868A95; --hd-zone: #2A2C31;
+    --hd-next: #1B1C20; --hd-nextbar: #44474F;
+  }
+
+  /* ---------- Kerangka: semua halaman desktop ---------- */
+  .hd-top { display: block; position: sticky; top: 0; z-index: 35; background: inherit; font-family: var(--hd-font); }
+  html .wpm-shell.wpm-shell { background: var(--hd-bg) !important; }
+  .hd-top-in { display: flex; align-items: center; gap: 20px; max-width: 1400px; margin: 0 auto; padding: 18px 32px 14px; }
+  .hd-logo { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 17px; letter-spacing: -.03em; color: var(--hd-ink); }
+  .hd-logo i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; background: #0B6B47; flex: none; }
+  .hd-logo img { width: 25px; }
+  .hd-pills { display: flex; gap: 6px; margin-inline: auto; }
+  .hd-pill { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 14px; background: var(--hd-pill); border: 1px solid var(--hd-line); color: var(--hd-ink2); font-size: 14px; font-weight: 500; letter-spacing: 0; white-space: nowrap; transition: background .15s, color .15s; }
+  .hd-pill, .hd-ib, .hd-tools [data-tour="theme-toggle"] { border-color: var(--hd-edge) !important; }
+  .hd-pill:hover { background: var(--hd-soft); color: var(--hd-ink); }
+  .hd-pill.is-active { background: var(--hd-btn); color: var(--hd-btnt); border-color: transparent; }
+  .hd-tools { display: flex; gap: 8px; }
+  .hd-ib, .hd-tools [data-tour="theme-toggle"] { position: relative; display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; padding: 0; flex: none; border-radius: 14px; background: var(--hd-pill); border: 1px solid var(--hd-line); color: var(--hd-ink); box-shadow: none; transition: background .15s; }
+  .hd-tools [data-tour="theme-toggle"] span { display: none; }
+  .hd-tools [data-tour="theme-toggle"] svg { width: 18px; height: 18px; }
+  .hd-ib:hover, .hd-tools [data-tour="theme-toggle"]:hover { background: var(--hd-soft); }
+  .hd-ib.is-active { background: var(--hd-btn); color: var(--hd-btnt); border-color: transparent; }
+  .hd-ib[data-tip]:hover::after, .hd-ib[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 52px; top: 50%; transform: translateY(-50%); z-index: 45; padding: 5px 11px; border-radius: 9px; background: var(--hd-tip); color: var(--hd-tipt); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  .hd-ib.hd-tip-below[data-tip]:hover::after, .hd-ib.hd-tip-below[data-tip]:focus-visible::after { left: auto; right: 0; top: 51px; transform: none; }
+  .hd-body { display: flex; max-width: 1400px; margin: 0 auto; padding: 0 32px; }
+  .hd-rail { display: block; flex: none; width: 44px; font-family: var(--hd-font); }
+  .hd-rail nav { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; }
+  .hd-rail hr { width: 20px; margin: 4px auto; border: 0; border-top: 1px solid var(--hd-ghost); opacity: .5; }
+  .hd-main { padding-bottom: 40px; }
+  /* Bar atas menempel saat digulir: beri jarak untuk jangkar dan kolom hasil kalkulator. */
+  html { scroll-padding-top: 92px; }
+  .wpm-shell .wp-calc-results-column { top: 88px; }
+  .is-home .hd-main { max-width: none; padding: 12px 0 40px 28px; }
+
+  /* Halaman lain: font, latar, dan warna dasar yang sama dengan Beranda. Susunannya tetap. */
+  body:has(.wpm-shell), body:has(.wpm-shell) :is(.wpm-page, .page-title, .font-sans, .font-display, .wp-calculator, .wp-calculator *) { font-family: var(--hd-font) !important; }
+  .wpm-shell {
+    --wpm-bg: var(--hd-bg); --wpm-card: var(--hd-card); --wpm-ink: var(--hd-ink); --wpm-ink2: var(--hd-ink2); --wpm-mut: var(--hd-mut);
+    --wpm-soft: var(--hd-soft); --wpm-line: var(--hd-line); --wpm-line2: var(--hd-line); --wpm-acct: var(--hd-up); --wpm-up: var(--hd-up);
+    --wpm-btn: var(--hd-btn); --wpm-btnt: var(--hd-btnt); --wpm-acc: var(--hd-neon); --wpm-shadow: none; --calc-bg: var(--hd-bg);
+  }
+  .wpm-shell .wpm-h1 { font-weight: 400; letter-spacing: -.02em; }
+  .wpm-shell .wpm-section { font-weight: 500; letter-spacing: -.01em; }
+
+  /* ---------- Beranda ---------- */
+  html .home-page.wpm-page { font-family: var(--hd-font); font-weight: 400; font-size: 15px; line-height: 1.5; letter-spacing: 0; color: var(--hd-ink); }
+  .home-page h1, .home-page h2 { font-weight: 400; }
+  .hd-title { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .hd-title p { color: var(--hd-mut); }
+  .hd-title h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.02em; }
+  .hd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 50px; padding: 0 24px; flex: none; border-radius: 14px; background: var(--hd-btn); color: var(--hd-btnt); font-size: 15px; font-weight: 500; }
+  .hd-btn:hover { opacity: .88; }
+  .hd-btn.is-neon { background: var(--hd-neon); color: var(--hd-onneon); }
+  .hd-grid { display: grid; gap: 16px; }
+  .hd-grid > * { min-width: 0; }
+  .hd-grid.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hd-grid.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd-grid .is-wide { grid-column: span 2; }
+  .hd-card { display: flex; flex-direction: column; height: 100%; min-width: 0; padding: 24px 26px; border-radius: 24px; background: var(--hd-card); border: 1px solid var(--hd-edge); }
+  .hd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .hd-head h2, .hd-next h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.01em; }
+  .hd-head p { margin-top: 2px; font-size: 14px; color: var(--hd-mut); }
+  .hd-go { display: grid; place-items: center; width: 38px; height: 38px; flex: none; margin: -3px -4px 0 0; border-radius: 50%; border: 1px solid var(--hd-ghost); color: var(--hd-ink); }
+  .hd-go:hover { border-color: transparent; background: var(--hd-btn); color: var(--hd-btnt); }
+  .hd-push { margin-top: auto; }
+  .hd-money { margin: 8px 0 14px; font-size: 38px; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; }
+  .hd-money small { font-size: .58em; letter-spacing: 0; color: var(--hd-ghost); }
+  .hd-money s { text-decoration: none; color: var(--hd-ghost); }
+  .hd-hidden { font-size: .5em; letter-spacing: .02em; vertical-align: .18em; }
+  .hd-skel { display: inline-block; width: 200px; max-width: 100%; height: .8em; border-radius: 10px; background: var(--hd-soft); animation: pulse 2s cubic-bezier(.4,0,.6,1) infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+  .hd-tag { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; flex: none; border-radius: 99px; background: var(--hd-neon); color: var(--hd-onneon); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .hd-tag.is-down { background: var(--hd-downbg); color: var(--hd-down); }
+  .hd-note { margin-top: 10px; font-size: 14px; color: var(--hd-mut); }
+  .hd-link { align-self: flex-start; margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--hd-up); }
+  .hd-warn { margin-top: 8px; font-size: 14px; color: var(--hd-down); }
+  .hd-blank { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; color: var(--hd-mut); }
+
+  /* kekayaan bersih: angka besar langsung di atas latar, lalu tiga kartu kecil dan grafik */
+  .hd-hero { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+  .hd-lead { padding: 4px 4px 6px; }
+  .hd-lead h2 { display: flex; align-items: center; gap: 10px; font-size: 24px; line-height: 1.3; letter-spacing: -.01em; }
+  .hd-eye { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--hd-mut); }
+  .hd-eye:hover { background: var(--hd-pill); color: var(--hd-ink); }
+  .hd-hero-value { display: block; max-width: 100%; text-align: left; }
+  .hd-lead .hd-money { margin: 0; font-size: clamp(60px, 7.4vw, 108px); line-height: 1.08; letter-spacing: -.03em; }
+  .hd-lead .hd-money small { font-size: .5em; }
+  .hd-lead .hd-skel { width: 460px; background: var(--hd-card); }
+  .hd-sum { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+  .hd-sum button { min-width: 0; padding: 18px 22px; border-radius: 22px; background: var(--hd-card); border: 1px solid var(--hd-edge); text-align: left; transition: background .15s; }
+  .hd-sum button:hover { background: var(--hd-pill); }
+  .hd-sum b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: clamp(19px, 1.85vw, 27px); font-weight: 400; line-height: 1.25; letter-spacing: -.015em; white-space: nowrap; }
+  .hd-sum span { display: block; margin-top: 3px; font-size: 14px; color: var(--hd-mut); }
+  .hd-move { flex: 1; height: auto; }
+  .hd-head .hd-change { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; color: var(--hd-mut); }
+  .hd-change b { font-weight: 500; color: var(--hd-up); }
+  .hd-change b.is-down { color: var(--hd-down); }
+  .hd-chart { margin-top: auto; }
+  .hd-seg { display: flex; flex: none; gap: 3px; padding: 4px; border-radius: 14px; background: var(--hd-soft); }
+  .hd-seg button { height: 32px; padding: 0 13px; border-radius: 10px; font-size: 13.5px; font-weight: 500; color: var(--hd-mut); }
+  .hd-seg button.is-on { background: var(--hd-btn); color: var(--hd-btnt); }
+  .hd-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; font-size: 13px; color: var(--hd-mut); }
+  .hd-key span { display: flex; align-items: center; gap: 7px; }
+  .hd-key i { width: 8px; height: 8px; border-radius: 50%; }
+  .hd-key .is-older { background: var(--hd-z1); }
+  .hd-key .is-previous { background: var(--hd-z2); }
+  .hd-key .is-recent { background: var(--hd-neon); }
+  .hd-plot { position: relative; margin-top: 6px; }
+  .hd-plot .is-older { fill: var(--hd-z1); }
+  .hd-plot .is-previous { fill: var(--hd-z2); }
+  .hd-plot .is-recent { fill: var(--hd-neon); }
+  .hd-plot .is-active { fill: var(--hd-ink); }
+  .hd-tip { position: absolute; z-index: 5; transform: translate(-50%, -100%); padding: 9px 15px 10px; border-radius: 14px; background: var(--hd-float); box-shadow: 0 8px 26px -12px rgba(24,28,36,.35); color: var(--hd-mut); font-size: 13px; line-height: 1.35; white-space: nowrap; pointer-events: none; }
+  .hd-tip b { display: block; font-size: 20px; font-weight: 400; letter-spacing: -.015em; color: var(--hd-ink); }
+  .hd-axis { display: flex; justify-content: space-between; margin-top: 14px; font-size: 12.5px; font-weight: 500; }
+  .hd-axis span { padding: 3px 12px; border-radius: 99px; background: var(--hd-zone); color: var(--hd-ink); }
+  .hd-axis .is-older { background: var(--hd-z1); }
+  .hd-axis .is-recent { background: var(--hd-neon); color: var(--hd-onneon); }
+  .hd-empty { margin: 24px 0 0; padding: 20px 22px; border-radius: 16px; background: var(--hd-soft); color: var(--hd-mut); font-size: 14px; }
+
+  /* baris daftar */
+  .hd-rows { display: flex; flex-direction: column; gap: 8px; }
+  .hd-rows-fill { flex: 1; margin-top: 14px; }
+  .hd-rows-fill .hd-row { flex: 1; max-height: 84px; }
+  .hd-row { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 10px 15px 10px 10px; border-radius: 16px; background: var(--hd-soft); }
+  .hd-row b { font-size: 15px; font-weight: 500; line-height: 1.35; }
+  .hd-row-text { flex: 1; min-width: 0; }
+  .hd-row-text b, .hd-row-text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hd-row-text span { font-size: 13px; color: var(--hd-mut); }
+  .hd-amount { flex: none; font-variant-numeric: tabular-nums; }
+  .hd-amount.is-up { color: var(--hd-up); }
+  .hd-ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--hd-card); color: var(--hd-ink); }
+  .hd-ic.is-neon { background: var(--hd-neon); color: var(--hd-onneon); }
+  .hd-ticks { display: flex; gap: 3.5px; height: 20px; margin-top: 10px; }
+  .hd-ticks.is-tall { height: 58px; margin-top: 8px; }
+  .hd-ticks i { flex: 1; border-radius: 2px; background: var(--hd-bar); }
+  .hd-ticks i.is-on { background: var(--hd-neon); }
+  .hd-ticks.is-over i.is-on { background: var(--hd-down); }
+  .hd-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 16px; }
+  .hd-duo div { min-width: 0; padding: 11px 15px; border-radius: 16px; background: var(--hd-soft); font-size: 13px; color: var(--hd-mut); }
+  .hd-duo b { display: block; font-size: 17px; font-weight: 400; letter-spacing: -.01em; color: var(--hd-ink); }
+  .hd-next, .hd-card.is-dark { background: var(--hd-next); color: #FFFFFF; }
+  .hd-card.is-dark { --hd-ink: #FFFFFF; --hd-ink2: #D9DCE2; --hd-mut: #A3A9B4; --hd-soft: rgba(255,255,255,.08); --hd-bar: #4A505D; }
+  .hd-next p { margin: 14px 0 22px; font-size: 21px; line-height: 1.38; letter-spacing: -.01em; }
+  .hd-next svg:not(.lucide) { margin-bottom: 20px; }
+  .hd-next rect { fill: var(--hd-nextbar); }
+  .hd-next rect.is-on { fill: var(--hd-neon); }
+  .hd-goal { display: block; width: 100%; padding: 15px 0 17px; text-align: left; border-top: 1px solid var(--hd-line); }
+  .hd-head + .hd-goal { border-top: 0; }
+  .hd-goal-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .hd-goal-top > span { min-width: 0; font-size: 13.5px; color: var(--hd-mut); }
+  .hd-goal b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; color: var(--hd-ink); }
+  .hd-goal strong { font-size: 32px; font-weight: 400; line-height: 1; letter-spacing: -.02em; }
+
+  /* pengeluaran per kategori dan arus kas */
+  .hd-half { flex: 1; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 20px; align-items: center; margin-top: 16px; }
+  .hd-arc { position: relative; }
+  .hd-arc-mid { position: absolute; inset: auto 0 0; text-align: center; pointer-events: none; }
+  .hd-arc-mid span { display: block; font-size: 13.5px; color: var(--hd-mut); }
+  .hd-arc-mid b { font-size: clamp(24px, 2.5vw, 36px); font-weight: 400; line-height: 1.15; letter-spacing: -.02em; }
+  .hd-legend li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; font-size: 14px; }
+  .hd-legend li.is-on { background: var(--hd-soft); }
+  .hd-legend i { width: 9px; height: 9px; flex: none; border-radius: 50%; }
+  .hd-legend span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hd-ink2); }
+  .hd-legend em { font-style: normal; color: var(--hd-mut); }
+  .hd-legend b { min-width: 100px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hd-columns { margin-top: 14px; }
+  .hd-columns text { font: 500 13px var(--hd-font); fill: var(--hd-mut); }
+  .hd-columns text.hd-col-value { font-size: 14px; fill: var(--hd-onneon); }
+  .hd-columns text.hd-col-value.is-1 { fill: var(--hd-card); }
+  html:not(.dark) .hd-columns text.hd-col-value.is-2 { fill: var(--hd-ink); }
+  html.dark .hd-columns text.hd-col-value.is-2 { fill: #FFFFFF; }
+
+  /* kalender yang sudah ada: fungsi sama, kulit baru */
+  .home-page .home-calendar.wpm-card { padding: 24px 26px; border-radius: 24px; border-color: var(--hd-edge) !important; background: var(--hd-card) !important; box-shadow: none !important; color: var(--hd-ink) !important; --wpm-ink: var(--hd-ink); --wpm-ink2: var(--hd-ink2); --wpm-mut: var(--hd-mut); --wpm-soft: var(--hd-soft); --wpm-line: var(--hd-line); --wpm-line2: var(--hd-line); --wpm-acct: var(--hd-up); --wpm-up: var(--hd-up); --wpm-acc: var(--hd-bar3); }
+  .home-calendar > div:first-child > button { font-size: 20px; font-weight: 400; letter-spacing: -.01em; }
+  .home-calendar .wpm-icon-btn { width: 40px !important; height: 40px !important; border: 1px solid var(--hd-ghost) !important; background: transparent !important; color: var(--hd-ink) !important; }
+  .home-calendar .wpm-icon-btn:hover { background: var(--hd-btn) !important; color: var(--hd-btnt) !important; }
+  .home-calendar .grid-cols-7 > div { font-size: 13px; }
+  .home-calendar .grid-cols-7 > .h-9 { height: clamp(42px, 3.6vw, 52px); }
+  .home-calendar .grid-cols-7 > button > span:first-child { width: 32px; height: 32px; font-size: 14px; }
+  .home-calendar .grid-cols-7 > button:hover > span:first-child:not(.wpm-today) { background: var(--hd-soft); }
+  .home-calendar .wpm-today { background: var(--hd-neon) !important; color: var(--hd-onneon) !important; font-weight: 700; }
+  .home-calendar .grid-cols-7 + div, .home-calendar [role="status"] + div { border-top: 0; }
+  .home-calendar .wpm-row { margin-top: 8px; padding: 10px 15px 10px 10px !important; border: 0; border-radius: 16px; background: var(--hd-soft); }
+  .home-calendar .wpm-row p { font-weight: 500; }
+  .home-calendar .wpm-link { font-size: 14px; }
+}
+
+@media (min-width: 1024px) and (max-width: 1239px) {
+  .hd-top-in, .hd-body { padding-inline: 20px; }
+  .hd-top-in { gap: 12px; }
+  .hd-logo span { display: none; }
+  .hd-pill { padding: 0 13px; font-size: 13.5px; }
+  .is-home .hd-main { padding-left: 18px; }
+  .hd-card, .home-page .home-calendar.wpm-card { padding: 22px 20px; }
+  .hd-money { font-size: 32px; }
+  .hd-seg button { padding: 0 9px; }
+  .hd-sum button { padding: 16px; }
+  .hd-duo div { padding: 11px 12px; }
+  .hd-duo b { font-size: 14px; }
+  .hd-half { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .hd-arc { width: 250px; }
+  .hd-legend { width: 100%; }
+  .hd-next p { font-size: 18px; }
+}

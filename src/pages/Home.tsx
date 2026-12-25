@@ -19,6 +19,7 @@ import type { Transaction } from "../data/types";
 import { loadFinancialPlans } from "../lib/financialPlans";
 import { useWallets } from "../lib/useWallets";
 import { HomeMonthlyCalendar } from "../components/HomeMonthlyCalendar";
+import { HomeDesktop, useIsDesktop } from "../components/HomeDesktop";
 
 type NwRange = "1D" | "1M" | "3M" | "YTD" | "All";
 const NW_RANGES: { id: NwRange; label: string }[] = [{ id: "1D", label: "1D" }, { id: "1M", label: "1M" }, { id: "3M", label: "3M" }, { id: "YTD", label: "YTD" }, { id: "All", label: "All" }];
@@ -44,6 +45,7 @@ export function Home() {
   const [language, setLanguage] = useState(getAppLanguage());
   useEffect(() => { const update = () => setLanguage(getAppLanguage()); window.addEventListener("wealthplanner:language-changed", update); return () => window.removeEventListener("wealthplanner:language-changed", update); }, []);
   const id = language === "id";
+  const isDesktop = useIsDesktop();
   const { error, isRealData, loading, userId, username, transactions, totalIncome, totalExpense, totalSaving, byCategory, month, assets } = useFinanceData();
   const { wallets, totalBalance, loading: walletsLoading } = useWallets();
   // Keep Home and Report > Asset Tracker on the exact same asset calculation.
@@ -422,8 +424,26 @@ export function Home() {
     </section>
   );
 
+  // Tampilan desktop. Semua nilai sama dengan yang dipakai kartu mobile di atas.
+  const desktopView = isDesktop ? (
+    <HomeDesktop
+      id={id} loading={loading} today={today} greeting={`${greetingText}${displayName ? `, ${displayName}` : ""}`} monthLabel={monthLabel} daysLeft={daysLeft}
+      visible={assetsVisible} onToggleVisible={() => setAssetsVisible((v) => !v)} navigate={navigate} onAdd={() => setQuickAddOpen(true)}
+      money={(v) => hide(formatRupiah(v))} compact={(v) => hide(rpCompact(v))}
+      nwLoading={nwLoading} netWorth={nw.netWorth} nwError={nw.error} change={nwChange} changePct={nwChangePct} rangeText={activeRange ? rangeText[activeRange] : ""}
+      ranges={availableRanges} activeRange={activeRange} onRange={(range) => setNwRange(range as NwRange)} nwChart={nwChart}
+      totalAssets={integratedTotalAssets} totalLiabilities={nw.totalLiabilities} assetTarget={assets.target} targetPct={targetPct}
+      wallets={sortedWallets} walletsLoading={walletsLoading} walletTotal={totalBalance}
+      remainingBudget={remainingBudget} hasExpenseBudget={hasBudget && expenseBudget > 0} expenseBudget={expenseBudget} expenseUsedPct={expenseUsedPct}
+      totalIncome={totalIncome} totalExpense={totalExpense} totalSaving={totalSaving}
+      nextStep={nextStep} nextAction={nextAction} goals={goalRows} recent={recent} categories={expenseChartData}
+      calendar={<HomeMonthlyCalendar transactions={allTxs} userId={userId} />}
+    />
+  ) : null;
+
   return (
-    <div className="home-page wpm-page mx-auto flex w-full max-w-[1120px] flex-col gap-4 pb-4 lg:gap-5" data-tour-loading={loading ? "true" : "false"}>
+    <div className="home-page wpm-page mx-auto flex w-full max-w-[1120px] flex-col gap-4 pb-4 lg:max-w-none" data-tour-loading={loading ? "true" : "false"}>
+      {desktopView || <>
       <header className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2 lg:hidden">
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wealthplanner:open-menu"))} aria-label={id ? "Buka menu" : "Open menu"} className="wpm-icon-btn"><Menu size={17}/></button>
@@ -460,6 +480,7 @@ export function Home() {
         {categoryCard}
         {cashFlowCard}
       </div>
+      </>}
 
       {quickAddOpen && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-4 sm:items-center" onClick={() => setQuickAddOpen(false)}>
         <div className="w-full max-w-sm rounded-3xl bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
